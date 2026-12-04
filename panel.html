@@ -121,6 +121,7 @@ html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:up
 .btn,input[type=text],input[type=number],input[type=password],input[type=tel],select{border-radius:var(--brad,10px)}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .fonts .sw{justify-content:center;font-size:19px;font-weight:600;min-height:52px}
+.wabox summary{cursor:pointer;padding:6px 0;font-size:17px}.wabox select{margin-top:4px}.warun{margin-top:12px;padding:14px;border:2px solid var(--line);border-radius:var(--rad,14px)}.warun p{margin:0 0 10px}.warun .row{margin-top:8px}.btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -151,12 +152,27 @@ html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:up
   </section>
   <section class="panel" id="p-list">
     <p class="note" style="margin:0 0 12px">Lo más fácil: que el cliente escanee el QR del mostrador (en Ajustes) y se anote solo. Si preferís, cargalo vos acá.</p><form class="row" id="fNew"><input type="text" id="iName" placeholder="Nombre del cliente" maxlength="40" autocomplete="off"><input type="tel" id="iTel" placeholder="Celular (ej. 11 2345 6789)" maxlength="20" autocomplete="off"><button class="btn pri">Crear tarjeta</button></form>
+    <details class="sec wabox"><summary><b>💬 WhatsApp a tus clientes</b></summary>
+      <label class="note" for="waWho">¿A quiénes?</label>
+      <select id="waWho" style="width:100%"><option value="all">Todos los clientes</option><option value="near">Cerca de un premio (les faltan 1 o 2)</option><option value="ready">Con un premio para canjear</option><option value="away">No vienen hace más de 30 días</option></select>
+      <label class="note" for="waKind">Mensaje</label>
+      <select id="waKind" style="width:100%"><option value="auto">Recordatorio: cuánto le falta a cada uno para su premio</option><option value="own">Escribo mi propio mensaje</option></select>
+      <textarea id="waText" rows="3" maxlength="600" placeholder="Ej: ¡Hola {nombre}! Este finde hay 20% off en {negocio} 🎉" hidden style="width:100%;margin-top:8px"></textarea>
+      <button class="btn pri" id="bWaStart" style="width:100%;margin-top:10px">Empezar envío</button>
+      <div id="waRun"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <p class="note"><b>Mandar a todos de una sola vez:</b> descargá los contactos, abrilos en el celular para agendarlos y armá una <b>lista de difusión</b> en WhatsApp Business (hasta 256 por lista). Les llega a los clientes que tengan agendado el número del negocio.</p>
+      <button class="btn" id="bVcf" style="width:100%">Descargar contactos</button>
+    </details>
     <div class="sec"><input type="text" id="iSearch" placeholder="Buscar por nombre, celular o código" autocomplete="off" name="buscar-cliente" style="width:100%"></div>
     <ul class="list" id="list"></ul>
   </section>
   <section class="panel" id="p-cfg">
     <h3>Nombre del negocio</h3>
     <input type="text" id="iShop" maxlength="40" style="width:100%">
+    <h3 style="margin-top:14px">WhatsApp del negocio</h3>
+    <input type="tel" id="iWa" inputmode="tel" maxlength="20" placeholder="Ej: 11 2345 6789" style="width:100%">
+    <p class="note">Tus clientes lo pueden agendar desde su tarjeta, así les llegan tus listas de difusión.</p>
     <p class="note" id="rubInfo"></p>
     <div class="sec"><h3>¿Cómo se gana un sello?</h3>
       <label class="opt"><input type="radio" name="mode" value="visita"> Uno por cada visita o compra</label>
@@ -296,7 +312,53 @@ function actsHTML(d){
     :`<button class="btn pri big" data-a="add" data-c="${c}" ${dis}>+ Poner sello</button>`)+`
     <button class="btn" data-a="undo" data-c="${c}" ${canUndo(d)?"":"disabled"}>Deshacer ${byMonto()?"último":"sello"}</button>
     <button class="btn" data-a="redeem" data-c="${c}" ${r?"":"disabled"}>Canjear ${r?esc(r.label):"premio"}</button>
+    ${d.tel?`<a class="btn wide wa" href="${esc(waLink(d.tel,personal(d)))}" target="_blank" rel="noopener">💬 Mandarle WhatsApp</a>`:""}
     <button class="btn wide" data-a="share" data-c="${c}">Ver QR y link para el cliente</button></div><div class="share"></div>`;
+}
+/* ---------- WhatsApp ---------- */
+const waTo=t=>{const d=String(t||"").replace(/\D/g,"");return d.length===10?"549"+d:d};
+const waLink=(t,msg)=>"https://wa.me/"+waTo(t)+"?text="+encodeURIComponent(msg);
+const firstN=n=>String(n||"").trim().split(/\s+/)[0]||"";
+const plural=u=>u.endsWith("ón")?u.slice(0,-2)+"ones":u+"s";
+const lastVisit=c=>{const h=c.history||[];return h.length?Number(h[h.length-1].t)||0:0};
+function personal(c){
+  const cnt=c.count||0,r=avail(cnt,c.used),n=nextS(cnt),shop=prog.shop||"el negocio",u=unidad(),hi="¡Hola "+firstN(c.name)+"! ";
+  let t;
+  if(r)t=hi+"Ya tenés disponible "+r.label+" en "+shop+" 🎉 ¡Te esperamos para canjearlo!";
+  else if(n){const k=n.n-cnt;t=hi+"Te falta"+(k>1?"n ":" ")+k+" "+(k>1?plural(u):u)+" para tu "+n.label+" en "+shop+" 😉 ¡Te esperamos!"}
+  else t=hi+"Te esperamos en "+shop+" 😊";
+  return t+"\n\nTu tarjeta: "+linkFor(c.code);
+}
+function waList(){
+  const who=$("#waWho").value,now=Date.now();
+  return clients.filter(c=>c.tel).filter(c=>{const cnt=c.count||0,n=nextS(cnt);
+    if(who==="near")return !avail(cnt,c.used)&&n&&n.n-cnt<=2;
+    if(who==="ready")return !!avail(cnt,c.used);
+    if(who==="away"){const l=lastVisit(c);return !l||now-l>30*864e5}
+    return true}).sort((a,b)=>a.name.localeCompare(b.name));
+}
+function waMsg(c){
+  if($("#waKind").value!=="own")return personal(c);
+  const t=$("#waText").value.trim();
+  return t.replace(/\{nombre\}/gi,firstN(c.name)).replace(/\{negocio\}/gi,prog.shop||"");
+}
+let waQ=[],waI=0;
+function waDraw(){
+  const box=$("#waRun");
+  if(!waQ.length){box.innerHTML="";return}
+  if(waI>=waQ.length){box.innerHTML=`<p class="note">✔ Listo: recorriste los ${waQ.length} clientes.</p>`;waQ=[];return}
+  const c=waQ[waI];
+  box.innerHTML=`<div class="warun"><p><b>${waI+1} de ${waQ.length}:</b> ${esc(c.name)}</p>
+    <a class="btn pri big" id="waGo" href="${esc(waLink(c.tel,waMsg(c)))}" target="_blank" rel="noopener">💬 Abrir WhatsApp de ${esc(firstN(c.name))}</a>
+    <div class="row"><button class="btn" id="waSkip">Saltear</button><button class="btn" id="waStop">Terminar</button></div>
+    <p class="note">Tocá enviar en WhatsApp, volvé a esta pantalla y seguí con el próximo.</p></div>`;
+}
+function vcfDownload(){
+  const L=clients.filter(c=>c.tel);if(!L.length)return toast("Todavía no hay clientes con celular");
+  const esc2=t=>String(t).replace(/[\\;,]/g," ");
+  const v=L.map(c=>"BEGIN:VCARD\r\nVERSION:3.0\r\nFN:"+esc2(c.name+" ("+(prog.shop||"cliente")+")")+"\r\nN:"+esc2(c.name)+";;;;\r\nTEL;TYPE=CELL:+"+waTo(c.tel)+"\r\nEND:VCARD").join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:"text/vcard"}));a.download="clientes-"+(B||"negocio")+".vcf";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  toast(L.length+" contactos descargados");
 }
 function shareHTML(link,msg){
   const wa="https://wa.me/?text="+encodeURIComponent(msg+" "+link);
@@ -437,7 +499,7 @@ function renderList(){
   const qd=q.replace(/\D/g,"");const L=clients.filter(c=>!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)||(qd.length>=3&&String(c.tel||"").includes(qd))).sort((a,b)=>a.name.localeCompare(b.name));
   $("#list").innerHTML=L.length?L.map(c=>`<li><span class="n">${esc(c.name)}${c.tel?`<span class="sub">${esc(telF(c.tel))}</span>`:""}</span><span class="c">${Math.min(c.count||0,max)}/${max}</span><button class="btn" data-o="${esc(c.code)}">Abrir</button><button class="btn" data-x="${esc(c.code)}" aria-label="Borrar">${delArm===c.code?"¿Borrar?":"✕"}</button></li>`).join(""):`<li class="empty" style="display:block">${clients.length?"Nadie coincide con la búsqueda.":"Todavía no hay clientes. Creá la primera tarjeta arriba."}</li>`;
 }
-function fillCfg(){draft=steps().map(s=>({...s}));$("#iShop").value=prog.shop||"";$("#rubInfo").textContent="Rubro: "+rub().n+". Para cambiarlo, hablá con el administrador.";const md=prog.mode==="monto"?"monto":"visita";document.querySelectorAll("input[name=mode]").forEach(r=>r.checked=r.value===md);$("#iPer").value=prog.per||"";perVis();drawSteps();fillCounter();brandEditor($("#brandEd"),brand,prog.shop,async d=>{brand=await run("saveBrand",B,pin,d);applyBrand(brand);fillCounter()})}
+function fillCfg(){draft=steps().map(s=>({...s}));$("#iShop").value=prog.shop||"";$("#iWa").value=prog.wa?telF(prog.wa):"";$("#rubInfo").textContent="Rubro: "+rub().n+". Para cambiarlo, hablá con el administrador.";const md=prog.mode==="monto"?"monto":"visita";document.querySelectorAll("input[name=mode]").forEach(r=>r.checked=r.value===md);$("#iPer").value=prog.per||"";perVis();drawSteps();fillCounter();brandEditor($("#brandEd"),brand,prog.shop,async d=>{brand=await run("saveBrand",B,pin,d);applyBrand(brand);fillCounter()})}
 async function fillCounter(){const l=counterLink(),src=await qrLogo(l,brand&&brand.logo);$("#counter").innerHTML=`<div class="qr">${src?`<img src="${src}" alt="QR del mostrador" style="display:block;width:100%;height:auto">`:qrSVG(l)}</div><p class="note">Mantené apretado el QR y elegí “Descargar imagen” para imprimirlo.</p>${shareHTML(l,"Anotate en la tarjeta de sellos de "+(prog.shop||"el negocio")+":")}`}
 function drawSteps(){$("#steps").innerHTML=draft.map((s,i)=>`<div class="row"><input type="number" min="1" max="60" value="${s.n}" data-i="${i}" data-k="n" aria-label="Sellos"><input type="text" value="${esc(s.label)}" data-i="${i}" data-k="label" maxlength="30" aria-label="Premio"><button class="btn" data-rm="${i}" aria-label="Quitar">✕</button></div>`).join("")}
 function renderAdmin(){
@@ -537,7 +599,7 @@ document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("cha
 $("#aRub").innerHTML=`<option value="" disabled selected>Rubro del negocio</option>`+rubOpts("");
 $("#bAddStep").addEventListener("click",()=>{const m=draft.length?Math.max(...draft.map(s=>s.n)):0;draft.push({n:m+2,label:""});drawSteps()});
 $("#bSave").addEventListener("click",async()=>{
-  try{const md=(document.querySelector("input[name=mode]:checked")||{}).value||"visita";prog=await run("saveProg",B,pin,{shop:$("#iShop").value,steps:draft,mode:md,per:Number(String($("#iPer").value).replace(/\D/g,""))||0});show("panel");fillCfg();renderList();toast("Ajustes guardados")}catch(err){toast(errMsg(err))}
+  try{const md=(document.querySelector("input[name=mode]:checked")||{}).value||"visita";prog=await run("saveProg",B,pin,{shop:$("#iShop").value,wa:$("#iWa").value,steps:draft,mode:md,per:Number(String($("#iPer").value).replace(/\D/g,""))||0});show("panel");fillCfg();renderList();toast("Ajustes guardados")}catch(err){toast(errMsg(err))}
 });
 $("#fChPin").addEventListener("submit",async e=>{
   e.preventDefault();const n=$("#iNewPin").value.trim();
@@ -592,6 +654,19 @@ $("#aList").addEventListener("submit",async e=>{
 $("#bAout").addEventListener("click",()=>{store.del("adminPin");apin=null;show("apin")});
 
 /* ---------- arranque ---------- */
+
+/* WhatsApp: eventos */
+$("#waKind").addEventListener("change",()=>{$("#waText").hidden=$("#waKind").value!=="own"});
+$("#bWaStart").addEventListener("click",()=>{
+  if($("#waKind").value==="own"&&!$("#waText").value.trim()){toast("Escribí el mensaje");$("#waText").focus();return}
+  waQ=waList();waI=0;if(!waQ.length){toast("No hay clientes con celular en ese grupo");return}waDraw();
+});
+$("#waRun").addEventListener("click",e=>{
+  if(e.target.closest("#waGo")){setTimeout(()=>{waI++;waDraw()},400);return}
+  if(e.target.closest("#waSkip")){waI++;waDraw();return}
+  if(e.target.closest("#waStop")){waQ=[];waDraw()}
+});
+$("#bVcf").addEventListener("click",vcfDownload);
 (async()=>{
   if(BOOT.admin){
     const ap=store.get("adminPin");
