@@ -1,19 +1,594 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Panel · Tarjeta de sellos</title>
-<style>html,body{margin:0;height:100%;background:#15171c}iframe{border:0;width:100%;height:100%;display:block}</style>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101216);--ink:light-dark(#15171c,#f1f1ef);--mut:light-dark(#5d6069,#a3a6ad);--line:light-dark(#d9dade,#33363d);--soft:light-dark(#f4f4f2,#1a1d22);--red:#c1121f;--redk:light-dark(#a10f1a,#ff5a63);--band:#15171c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+.top{background:var(--band);color:#fff;padding:22px max(5vw,16px) 0;position:relative}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 28px,var(--stripe2,#1d4ed8) 28px 42px,#fff 42px 56px)}
+.top h1{font-size:clamp(30px,6vw,44px)}
+.top p{margin:4px 0 16px;color:#c9cbd1;font-size:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;padding-bottom:6px}
+.tabs button{background:none;border:0;color:#c9cbd1;font:600 15px Inter,sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:#fff;border-color:#fff}
+main{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.panel{display:none}.panel.on{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,button,select{font:inherit}
+input[type=text],input[type=number],input[type=password],input[type=tel],select{font-size:16px;padding:11px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 160px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.big{font-size:18px;padding:14px 22px;min-height:56px}
+.btn:disabled{opacity:.45;cursor:default}
+body.busy .btn{pointer-events:none;opacity:.6}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.scan{display:grid;gap:12px;margin-bottom:22px}
+.scan label.btn{gap:10px}
+.scan input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.card{border:2px solid var(--ink);border-radius:16px;padding:18px;background:var(--bg);box-shadow:6px 6px 0 var(--ink)}
+.card .who{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:14px}
+.card h2{font-size:clamp(26px,5vw,34px)}
+.code{font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--mut);white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px}
+.st{text-align:center}
+.dot{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mut);font:600 15px Oswald,sans-serif;max-width:72px;margin:0 auto}
+.st.prize .dot{border-color:var(--redk);border-style:solid}
+.st.on .dot{background:var(--red);border:2px solid var(--red);color:#fff;transform:rotate(var(--r));box-shadow:inset 0 0 0 4px rgba(255,255,255,.25)}
+.dot svg{width:58%;height:58%}
+.st small{display:block;font-size:13px;line-height:1.2;margin-top:4px;color:var(--redk);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:no-preference){.st.new .dot{animation:pop .45s ease-out}@keyframes pop{0%{transform:scale(1.6) rotate(0);opacity:0}100%{transform:rotate(var(--r));opacity:1}}}
+.status{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:15px}
+.status b{color:var(--redk)}
+.acts{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:16px}
+.acts .btn.pri{grid-row:span 2}
+.acts .wide{grid-column:1/-1}
+label.opt{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:16px;cursor:pointer}label.opt input{width:20px;height:20px;accent-color:var(--acc,#c1121f)}
+.acts .amt{grid-column:1/-1;width:100%;font-size:20px;min-height:56px}
+.qr{background:#fff;padding:12px;border-radius:12px;width:min(260px,70vw);margin:0 auto 10px;border:2px solid var(--ink)}
+.qr svg{display:block;width:100%;height:auto}
+.cl{display:grid;gap:22px}
+.list{list-style:none;margin:14px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list .n .sub{display:block}
+.list .c{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.hist{list-style:none;padding:0;margin:8px 0 0;font-size:14px;color:var(--mut)}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.steps .row{margin-bottom:8px}.steps input[type=number]{flex:0 0 90px}
+.sec{margin-top:28px}.sec h3{font-size:22px;margin-bottom:10px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.empty{padding:28px 16px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px}
+.link{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.link code{flex:1 1 100%;font-size:13px;padding:10px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere;user-select:all}
+.link .btn{flex:1}
+.owner{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:14px;cursor:pointer;margin-top:18px;min-height:44px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:9}
+#toast.on{opacity:1}
+@media(max-width:600px){.acts{grid-template-columns:1fr}.acts .btn.pri{grid-row:auto}.grid{gap:8px 6px}}
+
+[hidden]{display:none!important}
+.list li{flex-wrap:wrap}
+.pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:light-dark(#e3f4e6,#173a20);color:light-dark(#17672a,#8fe0a2)}
+.pill.off{background:var(--soft);color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.kpi{border:2px solid var(--ink);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font:600 clamp(30px,7vw,42px)/1 Oswald,sans-serif}
+.kpi span{font-size:14px;color:var(--mut)}
+.form{display:grid;gap:10px}
+.sub{font-size:13px;color:var(--mut);margin:2px 0 0;font-weight:400}
+.st small.used{color:var(--mut);text-decoration:line-through;font-weight:500}
+.top{display:flow-root}
+#brandLogo{float:left;width:64px;height:64px;border-radius:50%;object-fit:cover;margin:0 14px 10px 0;border:2px solid #fff;background:#fff}
+.tabs{clear:both}
+.bprev{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;color:#fff;min-height:88px}
+.bprev img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#fff}
+.bprev b{font:600 26px Oswald,sans-serif;flex:1}
+.bprev .bacc svg{width:22px;height:22px;color:#fff}.bprev .bacc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+.themes{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer}
+.sw i{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--sb) 50%,var(--sa) 50%);border:1px solid #fff}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+input[type=color]{width:56px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:3px}
+body{background:var(--bg)}
+h1,h2,h3,.dot,.kpi b,.bprev b{font-family:var(--hf,Oswald),Impact,sans-serif}
+html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:uppercase;letter-spacing:.06em}
+.top::after{background:var(--stripe,repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 28px,var(--stripe2,#1d4ed8) 28px 42px,#fff 42px 56px));height:var(--sth,6px)}
+.top{color:var(--tink,#fff)}.top p,.tabs button{color:var(--tmut,#c9cbd1)}.tabs button[aria-selected=true]{color:var(--tink,#fff);border-color:var(--tink,#fff)}
+.card{border:var(--cbd,2px solid var(--ink));border-radius:var(--rad,16px);box-shadow:var(--csh,6px 6px 0 var(--ink))}
+.qr{border:var(--cbd,2px solid var(--ink));border-radius:var(--rad,12px)}
+.btn,input[type=text],input[type=number],input[type=password],input[type=tel],select{border-radius:var(--brad,10px)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fonts .sw{justify-content:center;font-size:19px;font-weight:600;min-height:52px}
+</style>
 </head>
 <body>
-<iframe id="app" title="Panel de la tarjeta de sellos" allow="camera; clipboard-write"></iframe>
+<header class="top">
+  <h1 id="shop">Tarjeta de sellos</h1>
+  <p id="sub">&nbsp;</p>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-t="scan" aria-selected="true">Sellar</button>
+    <button data-t="list" aria-selected="false">Clientes</button>
+    <button data-t="cfg" aria-selected="false">Ajustes</button>
+  </nav>
+</header>
+<main>
+  <p id="msg" class="empty">Cargando…</p>
+
+  <!-- ===== Negocio: lado A ===== -->
+  <section class="panel" id="p-scan">
+    <div class="scan">
+      <a class="btn pri big" id="aLive" href="#" hidden>Escanear con la cámara en vivo</a>
+      <label class="btn big" for="file">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>
+        Sacar foto del QR
+      </label>
+      <input type="file" id="file" accept="image/*" capture="environment">
+      <form class="row" id="fCode"><input type="text" id="iCode" placeholder="O escribí su celular o código" maxlength="20" autocomplete="off" name="buscar-tarjeta"><button class="btn">Buscar</button></form>
+    </div>
+    <div id="sel"></div>
+  </section>
+  <section class="panel" id="p-list">
+    <p class="note" style="margin:0 0 12px">Lo más fácil: que el cliente escanee el QR del mostrador (en Ajustes) y se anote solo. Si preferís, cargalo vos acá.</p><form class="row" id="fNew"><input type="text" id="iName" placeholder="Nombre del cliente" maxlength="40" autocomplete="off"><input type="tel" id="iTel" placeholder="Celular (ej. 11 2345 6789)" maxlength="20" autocomplete="off"><button class="btn pri">Crear tarjeta</button></form>
+    <div class="sec"><input type="text" id="iSearch" placeholder="Buscar por nombre, celular o código" autocomplete="off" name="buscar-cliente" style="width:100%"></div>
+    <ul class="list" id="list"></ul>
+  </section>
+  <section class="panel" id="p-cfg">
+    <h3>Nombre del negocio</h3>
+    <input type="text" id="iShop" maxlength="40" style="width:100%">
+    <p class="note" id="rubInfo"></p>
+    <div class="sec"><h3>¿Cómo se gana un sello?</h3>
+      <label class="opt"><input type="radio" name="mode" value="visita"> Uno por cada visita o compra</label>
+      <label class="opt"><input type="radio" name="mode" value="monto"> Según lo que gasta (ideal para ropa)</label>
+      <div class="row" id="perRow" style="margin-top:8px"><span>Un sello cada $</span><input type="text" id="iPer" inputmode="numeric" placeholder="20000" maxlength="10" style="flex:1"></div>
+      <p class="note">Por monto: cargás lo que gastó y se suman los sellos solos. Lo que sobra queda guardado para la próxima compra.</p></div>
+    <div class="sec steps"><h3>Escala de descuentos</h3>
+      <p class="note" style="margin-top:0">Cantidad de sellos → premio. El último es el mayor descuento: al llegar, la tarjeta se llena y se canjea.</p>
+      <div id="steps"></div>
+      <div class="row"><button class="btn" id="bAddStep">Agregar escalón</button><button class="btn pri" id="bSave">Guardar</button></div>
+    </div>
+    <div class="sec"><h3>QR del mostrador</h3>
+      <p class="note" style="margin-top:0">Imprimilo y pegalo en el mostrador. Los clientes lo escanean, se anotan con su nombre y celular, y les queda su tablero con su QR personal.</p>
+      <div id="counter" style="text-align:center"></div></div>
+    <div class="sec"><h3>Estilo del negocio</h3><p class="note" style="margin-top:0">Logo, foto de fondo y colores. Se ven en la tarjeta de tus clientes, en el escáner y en el QR del mostrador.</p><div id="brandEd"></div></div>
+    <div class="sec"><h3>Cambiar PIN</h3>
+      <form class="row" id="fChPin"><input type="password" id="iNewPin" inputmode="numeric" placeholder="PIN nuevo (4 a 12 números)" autocomplete="new-password"><button class="btn">Cambiar</button></form></div>
+    <div class="sec"><button class="btn" id="bLogout">Cerrar modo dueño en este celular</button></div>
+  </section>
+
+  <!-- ===== Negocio: lado B y entradas ===== -->
+  <section class="panel" id="p-client"></section>
+  <section class="panel" id="p-entry">
+    <div class="card"><h2>Tu tarjeta de sellos</h2><p>Ingresá el código que te dio el negocio.</p>
+      <form class="row" id="fMine"><input type="text" id="iMine" maxlength="6" placeholder="Ej. K7P2QX" autocomplete="off"><button class="btn pri">Ver mi tarjeta</button></form></div>
+    <p style="text-align:center"><button class="owner" id="bOwner">Soy el dueño</button></p>
+  </section>
+  <section class="panel" id="p-pin">
+    <div class="card"><h2>Modo dueño</h2><p>Ingresá el PIN del negocio. Queda guardado solo en este celular.</p>
+      <form class="row" id="fPin"><input type="password" id="iPin" inputmode="numeric" autocomplete="current-password" placeholder="PIN"><button class="btn pri">Entrar</button></form></div>
+  </section>
+  <section class="panel" id="p-landing">
+    <div class="card"><h2>¿Sos cliente?</h2><p>Abrí el link que te mandó el negocio: ahí está tu tarjeta.</p></div>
+    <div class="card sec"><h2>¿Tenés un negocio?</h2><p>Escribí el ID de tu negocio.</p>
+      <div class="row"><input type="text" id="iBar" placeholder="ej. fade-corte" autocomplete="off"><a class="btn pri" id="aBar" href="#">Entrar</a></div></div>
+  </section>
+
+  <!-- ===== Administrador ===== -->
+  <section class="panel" id="p-apin">
+    <div class="card"><h2>Administrador</h2><p>Ingresá tu clave de administrador.</p>
+      <form class="row" id="fApin"><input type="password" id="iApin" autocomplete="current-password" placeholder="Clave"><button class="btn pri">Entrar</button></form></div>
+  </section>
+  <section class="panel" id="p-admin">
+    <div class="kpis"><div class="kpi"><b id="kBar">0</b><span>negocios activos</span></div><div class="kpi"><b id="kCli">0</b><span>clientes en total</span></div></div>
+    <div class="card"><h2>Nuevo negocio</h2>
+      <form class="form sec" id="fBar" style="margin-top:14px">
+        <input type="text" id="aName" placeholder="Nombre (ej. Fade Corte)" maxlength="40">
+        <input type="text" id="aId" placeholder="ID para el link (ej. fade-corte)" maxlength="30" autocomplete="off">
+        <input type="text" id="aPin" inputmode="numeric" placeholder="PIN inicial (4 a 12 números)" maxlength="12" autocomplete="off">
+        <input type="text" id="aContact" placeholder="Contacto del dueño (opcional)" maxlength="60">
+        <select id="aRub"></select>
+        <button class="btn pri">Crear negocio</button>
+      </form>
+      <div id="aDone"></div>
+    </div>
+    <div class="sec"><h3>Negocios</h3><ul class="list" id="aList"></ul></div>
+    <div class="sec"><button class="btn" id="bAout">Cerrar modo administrador</button></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>window.onerror=function(m,src,l,c){var e=document.getElementById("msg");if(e){e.hidden=false;e.textContent="Error: "+m+" (línea "+l+":"+c+")"}};</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 {
 const API = "https://script.google.com/macros/s/AKfycbx-ezgzLZevlaT6OQkMPGBOTT8941lRHHLoFZ6WW2_kdL3QUSxPlEZ-ocI_B27Kf6Zl2A/exec";
-const q = new URLSearchParams(location.search), p = new URLSearchParams();
-for (const k of ["b", "k", "admin"]) { const v = q.get(k); if (v) p.set(k, v); }
-document.getElementById("app").src = API + (p.toString() ? "?" + p.toString() : "");
+const BOOT = (()=>{const q=new URLSearchParams(location.search),b=String(q.get("b")||"").toLowerCase(),c=String(q.get("k")||"").toUpperCase();
+  return {b:/^[a-z0-9-]{3,30}$/.test(b)?b:"",c:/^[A-Z0-9]{6}$/.test(c)?c:"",admin:q.get("admin")==="1",url:API,card:location.origin+"/"}})();
+const B = BOOT.b;
+let pin=null, isBarber=false, prog={shop:"",steps:[]}, clients=[], selCode=null, tab="scan", lastCount={}, delArm=null, draft=null, view="", cCode=BOOT.c, cCard=undefined, working=false;
+let apin=null, alist=[], rpOpen=null, delOpen=null, stOpen=null, rbOpen=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SVGI=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const RUB={
+ barberia:{n:"Barbería",u:"corte",i:SVGI('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>')},
+ peluqueria:{n:"Peluquería",u:"visita",i:SVGI('<path d="M3 8h18v4H3zM5 12v7M8.5 12v7M12 12v7M15.5 12v7M19 12v7"/>')},
+ unas:{n:"Uñas / manicura",u:"turno",i:SVGI('<path d="M10 3h4v5h-4z"/><path d="M8 8h8l1 3v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8z"/>')},
+ estetica:{n:"Estética / spa",u:"sesión",i:SVGI('<path d="M11 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>')},
+ cafeteria:{n:"Cafetería",u:"compra",i:SVGI('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>')},
+ heladeria:{n:"Heladería",u:"compra",i:SVGI('<circle cx="12" cy="8" r="5"/><path d="M7.5 10 12 22l4.5-12"/>')},
+ panaderia:{n:"Panadería",u:"compra",i:SVGI('<path d="M5 19v-7c0-4 3-6 7-6s7 2 7 6v7z"/><path d="M9 9v4M12 8v5M15 9v4"/>')},
+ comida:{n:"Comida / restaurante",u:"pedido",i:SVGI('<path d="M7 3v18M5 3v5a2 2 0 0 0 4 0V3M17 21V3c-2 2-3 5-3 8h3"/>')},
+ ropa:{n:"Ropa / indumentaria",u:"compra",i:SVGI('<path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3c0 2-1.5 3-4 3S8 5 8 3z"/>')},
+ lavadero:{n:"Lavadero de autos",u:"lavado",i:SVGI('<path d="M3 16v-4l2-5h14l2 5v4z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>')},
+ mascotas:{n:"Veterinaria / pet shop",u:"visita",i:SVGI('<circle cx="6.5" cy="9" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="17.5" cy="9" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3z"/>')},
+ otro:{n:"Otro",u:"visita",i:SVGI('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>')}
+};
+const rub=()=>RUB[(typeof prog!=="undefined"&&prog&&prog.rubro)]||RUB.barberia;
+const SCI=RUB.barberia.i;
+const byMonto=()=>typeof prog!=="undefined"&&prog&&prog.mode==="monto"&&prog.per>0;
+const money=v=>"$"+Math.round(Number(v)||0).toLocaleString("es-AR");
+const unidad=()=>byMonto()?"compra":rub().u;
+const saldoTxt=d=>byMonto()?` Lleva ${money(d.saldo||0)} de ${money(prog.per)} para el próximo sello.`:"";
+const histTxt=x=>x.m!=null?"Compra "+money(x.m)+(x.n?" · +"+x.n+" sello"+(x.n>1?"s":""):"")+(x.x?" (anulada)":""):x.a==="+1"?"Sello":x.a==="-1"?"Sello anulado":x.a==="anula"?"Compra anulada":"Canje: "+esc(x.r||"premio");
+const canUndo=d=>{const h=d.history||[],l=h[h.length-1];return (d.count||0)>0||!!(l&&l.m!=null&&!l.x)};
+const actMsg=(a,d,b4)=>{const k=(d.count||0)-(b4||0);return a==="add"?"Sello puesto a "+d.name:a==="buy"?(k>0?"+"+k+" sello"+(k>1?"s":"")+" para "+d.name:"Compra cargada. "+d.name+" lleva "+money(d.saldo)+" para el próximo sello"):a==="undo"?"Último movimiento anulado":"Premio canjeado"};
+const rubOpts=sel=>Object.keys(RUB).map(k=>`<option value="${k}"${k===sel?" selected":""}>${RUB[k].n}</option>`).join("");
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2800)};
+async function run(fn,...a){let r;try{r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:"rpc",fn,args:a})})}catch(e){throw new Error("No se pudo conectar. Revisá internet.")}
+  const d=await r.json();if(d.error)throw new Error(d.error);return d.ok}
+const errMsg=e=>String((e&&e.message)||e||"Error").replace(/^.*?(Error|Exception):\s*/,"");
+const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const PK="pin_"+B;
+const steps=()=>[...(prog.steps||[])].filter(s=>s.n>0).sort((a,b)=>a.n-b.n);
+const maxN=()=>{const s=steps();return s.length?s[s.length-1].n:10};
+const reached=c=>steps().filter(s=>c>=s.n).pop()||null;
+const avail=(c,u)=>steps().filter(s=>c>=s.n&&!(u||[]).includes(s.n)).pop()||null;
+const nextS=c=>steps().find(s=>s.n>c);
+const fmt=t=>new Date(t).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const barLink=id=>(BOOT.card?BOOT.card+"panel.html?b=":BOOT.url+"?b=")+encodeURIComponent(id);
+const linkFor=c=>BOOT.card?BOOT.card+"?b="+encodeURIComponent(B)+"&k="+c:barLink(B)+"&k="+c;
+const counterLink=()=>BOOT.card?BOOT.card+"?b="+encodeURIComponent(B):barLink(B);
+const telN=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("54"))d=d.slice(2);if(d.startsWith("9")&&d.length===11)d=d.slice(1);if(d.startsWith("0"))d=d.slice(1);return d.length>=8&&d.length<=11?d.slice(-10):""};
+const telF=t=>t?String(t).replace(/^(\d{2})(\d{4})(\d{4})$/,"$1 $2-$3"):"";
+const busy=v=>{working=v;document.body.classList.toggle("busy",v)};
+
+/* ---------- piezas ---------- */
+function cardHTML(d){
+  const max=maxN(), cnt=Math.min(d.count||0,max), prev=lastCount[d.code];
+  const sm={};steps().forEach(s=>sm[s.n]=s.label);
+  let g="";
+  for(let i=1;i<=max;i++){
+    const on=i<=cnt, r=((i*37)%17)-8;
+    g+=`<div class="st${on?" on":""}${sm[i]?" prize":""}${on&&prev!=null&&i>prev?" new":""}" style="--r:${r}deg"><div class="dot">${on?rub().i:i}</div>${sm[i]?`<small${(d.used||[]).includes(i)?' class="used"':""} title="${esc(sm[i])}">${esc(sm[i])}</small>`:""}</div>`;
+  }
+  lastCount[d.code]=cnt;
+  const r=avail(cnt,d.used), n=nextS(cnt);
+  const st = cnt>=max ? `¡Tarjeta completa! Premio disponible: <b>${esc(r?r.label:"")}</b>` :
+    (r?`Descuento para canjear: <b>${esc(r.label)}</b>. `:"")+(n?`Falta${n.n-cnt>1?"n":""} ${n.n-cnt} sello${n.n-cnt>1?"s":""} para <b>${esc(n.label)}</b>.`:"")+saldoTxt(d);
+  return `<div class="card"><div class="who"><h2>${esc(d.name)}</h2><span class="code">${esc(d.code)} · ${cnt}/${max}</span></div><div class="grid">${g}</div><div class="status">${st}</div></div>`;
+}
+function actsHTML(d){
+  const cnt=d.count||0, r=avail(cnt,d.used), c=esc(d.code), full=cnt>=maxN(), dis=full?"disabled":"";
+  return `<div class="acts">`+(byMonto()
+    ?`<input type="text" class="amt" inputmode="numeric" placeholder="Monto de la compra (ej. 25000)" autocomplete="off" ${dis}><button class="btn pri big" data-a="buy" data-c="${c}" ${dis}>Cargar compra</button><button class="btn" data-a="add" data-c="${c}" ${dis}>+1 sello a mano</button>`
+    :`<button class="btn pri big" data-a="add" data-c="${c}" ${dis}>+ Poner sello</button>`)+`
+    <button class="btn" data-a="undo" data-c="${c}" ${canUndo(d)?"":"disabled"}>Deshacer ${byMonto()?"último":"sello"}</button>
+    <button class="btn" data-a="redeem" data-c="${c}" ${r?"":"disabled"}>Canjear ${r?esc(r.label):"premio"}</button>
+    <button class="btn wide" data-a="share" data-c="${c}">Ver QR y link para el cliente</button></div><div class="share"></div>`;
+}
+function shareHTML(link,msg){
+  const wa="https://wa.me/?text="+encodeURIComponent(msg+" "+link);
+  return `<div class="link"><code>${esc(link)}</code><a class="btn pri" href="${esc(wa)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn" data-copy="${esc(link)}">Copiar link</button></div>`;
+}
+function qrSVG(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return `<img src="${q.createDataURL(10,2)}" alt="Código QR de la tarjeta" style="display:block;width:100%;height:auto;image-rendering:pixelated">`}catch(e){return ""}}
+function histHTML(h){const L=[...(h||[])].reverse().slice(0,12);if(!L.length)return "";return `<div class="sec"><h3>Últimos movimientos</h3><ul class="hist">${L.map(x=>`<li><span>${histTxt(x)}</span><span>${esc(fmt(x.t))}</span></li>`).join("")}</ul></div>`}
+
+const THEMES={auto:{n:"Del rubro"},clasico:{n:"Clásico",band:"#15171c",acc:"#c1121f"},dorado:{n:"Dorado",band:"#141210",acc:"#b8860b"},azul:{n:"Azul",band:"#0f2a4a",acc:"#1d5fd1"},verde:{n:"Verde",band:"#0f2e24",acc:"#15803d"},bordo:{n:"Bordó",band:"#2a0f17",acc:"#9f1239"}};
+const FONTS={oswald:{n:"Angosta",f:"Oswald,Impact,sans-serif",g:"Oswald:wght@500;600"},playfair:{n:"Elegante",f:"'Playfair Display',Georgia,serif",g:"Playfair+Display:wght@600;700"},cormorant:{n:"Delicada",f:"'Cormorant Garamond',Georgia,serif",g:"Cormorant+Garamond:wght@600;700"},bodoni:{n:"Boutique",f:"'Bodoni Moda',Didot,serif",g:"Bodoni+Moda:wght@600;700"},fraunces:{n:"Clásica",f:"Fraunces,Georgia,serif",g:"Fraunces:wght@600;700"},baloo:{n:"Redondeada",f:"'Baloo 2',system-ui,sans-serif",g:"Baloo+2:wght@600;700"},archivo:{n:"Gruesa",f:"'Archivo Black',Impact,sans-serif",g:"Archivo+Black"},montserrat:{n:"Moderna",f:"Montserrat,system-ui,sans-serif",g:"Montserrat:wght@700;800"},pacifico:{n:"Manuscrita",f:"Pacifico,cursive",g:"Pacifico"}};
+const SKINS={
+ barberia:{band:"#15171c",acc:"#c1121f",hf:"oswald"},
+ peluqueria:{band:"#2a2230",acc:"#a8577e",hf:"playfair",v:{stripe:"linear-gradient(90deg,#a8577e,#f0c3d6,#a8577e)",sth:"4px",cbd:"1.5px solid var(--line)",csh:"0 10px 30px rgba(0,0,0,.12)",rad:"22px",brad:"999px"}},
+ unas:{band:"#f7dde3",acc:"#d4567f",light:1,tink:"#5a2236",tmut:"#9a5a6e",hf:"cormorant",v:{stripe:"radial-gradient(circle,#d4567f 3px,transparent 3.5px) 0 0/16px 7px",sth:"7px",cbd:"1.5px solid #f0c6d1",csh:"0 8px 24px rgba(212,86,127,.16)",rad:"24px",brad:"999px",bg:"light-dark(#fff8f9,#161012)"}},
+ estetica:{band:"#ece3d8",acc:"#a47b52",light:1,tink:"#3e3128",tmut:"#7d6b5c",hf:"cormorant",v:{stripe:"linear-gradient(90deg,transparent,#a47b52,transparent)",sth:"3px",cbd:"1px solid #d9cbbb",csh:"0 10px 30px rgba(62,49,40,.10)",rad:"20px",brad:"999px",bg:"light-dark(#fcfaf7,#14120f)"}},
+ cafeteria:{band:"#3a2417",acc:"#b4692a",hf:"playfair",v:{stripe:"repeating-linear-gradient(90deg,#d39a5e 0 12px,transparent 12px 20px)",sth:"5px",cbd:"2px solid #3a2417",csh:"5px 5px 0 #d39a5e",rad:"18px",bg:"light-dark(#fbf5ec,#15100c)"}},
+ heladeria:{band:"#ffe1ec",acc:"#f0587f",light:1,tink:"#6b2550",tmut:"#a0587f",hf:"baloo",v:{stripe:"repeating-linear-gradient(90deg,#ff9ebb 0 20px,#ffd58a 20px 40px,#9be3d0 40px 60px,#b9b2ff 60px 80px)",sth:"8px",cbd:"2px solid #ffc2d4",csh:"0 8px 0 #ffc2d4",rad:"28px",brad:"999px",bg:"light-dark(#fffafc,#170f13)"}},
+ panaderia:{band:"#5c3a1e",acc:"#c97a22",hf:"fraunces",v:{stripe:"repeating-linear-gradient(-45deg,#e8b56d 0 6px,#5c3a1e 6px 12px)",sth:"6px",cbd:"2px solid #5c3a1e",csh:"6px 6px 0 #e8b56d",rad:"20px",bg:"light-dark(#fdf7ee,#16110b)"}},
+ comida:{band:"#2b1a14",acc:"#d9442b",hf:"montserrat",v:{stripe:"repeating-conic-gradient(#d9442b 0 25%,#fff 0 50%) 0 0/12px 12px",sth:"12px",cbd:"2px solid var(--ink)",csh:"6px 6px 0 #d9442b",rad:"14px"}},
+ ropa:{band:"#0e0e0e",acc:"#1c1c1c",hf:"bodoni",up:1,v:{stripe:"linear-gradient(#fff,#fff) 0 50%/100% 1px no-repeat,#0e0e0e",sth:"9px",cbd:"1px solid var(--ink)",csh:"none",rad:"0px",brad:"0px"}},
+ lavadero:{band:"#0b3a7e",acc:"#0e8fd0",hf:"archivo",v:{stripe:"repeating-linear-gradient(90deg,#0ea5e9 0 24px,#7dd3fc 24px 48px,#fff 48px 56px)",sth:"6px",cbd:"2px solid #0b3a7e",csh:"6px 6px 0 #7dd3fc",rad:"16px"}},
+ mascotas:{band:"#12524c",acc:"#e08a00",hf:"baloo",v:{stripe:"radial-gradient(circle,#f59e0b 3px,transparent 3.5px) 0 0/14px 8px,#12524c",sth:"8px",cbd:"2px solid #12524c",csh:"6px 6px 0 #f5b544",rad:"22px",brad:"14px"}},
+ otro:{band:"#1e293b",acc:"#4f46e5",hf:"montserrat",v:{stripe:"linear-gradient(90deg,#4f46e5,#06b6d4)",sth:"5px",cbd:"1.5px solid var(--line)",csh:"0 10px 30px rgba(0,0,0,.1)",rad:"18px"}}
+};
+const SKV=["stripe","sth","cbd","csh","rad","brad","bg","hf","tink","tmut"];
+const okImg=v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+const skinOf=r=>SKINS[r]||SKINS[(typeof prog!=="undefined"&&prog&&prog.rubro)||""]||SKINS.barberia;
+const fontOf=(st,sk)=>FONTS[st&&st.font]||FONTS[sk.hf]||FONTS.oswald;
+function loadFont(fo){if(!fo||!fo.g)return;const id="gf_"+fo.g.replace(/\W/g,"");if(document.getElementById(id))return;const l=document.createElement("link");l.id=id;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+fo.g+"&display=swap";document.head.appendChild(l)}
+/* colores finales: tema elegido o los del rubro, y el color propio encima */
+function looks(br){
+  const st=(br&&br.style)||{}, sk=skinOf(br&&br.rubro), t=st.theme&&st.theme!=="auto"&&THEMES[st.theme]?THEMES[st.theme]:null;
+  const acc=/^#[0-9a-f]{6}$/i.test(st.accent||"")?st.accent:(t?t.acc:sk.acc);
+  return {st,sk,t,acc,band:t?t.band:sk.band,light:!t&&!!sk.light,font:fontOf(st,sk)};
+}
+const brandAcc=st=>looks({style:st}).acc;
+function applyBrand(br){
+  const L=looks(br), r=document.documentElement.style, h=document.documentElement;
+  SKV.forEach(k=>r.removeProperty("--"+k));
+  Object.entries(L.sk.v||{}).forEach(([k,v])=>r.setProperty("--"+k,v));
+  if(L.light){r.setProperty("--tink",L.sk.tink);r.setProperty("--tmut",L.sk.tmut)}
+  r.setProperty("--band",L.band);r.setProperty("--red",L.acc);r.setProperty("--redk",L.acc);
+  r.setProperty("--stripe2",L.sk===SKINS.barberia&&!L.t&&!L.st.accent?"#1d4ed8":L.acc);
+  loadFont(L.font);r.setProperty("--hf",L.font.f);
+  h.dataset.up=L.sk.up&&!(L.st.font&&L.st.font!==L.sk.hf)?"1":"";
+  const top=document.querySelector(".top");
+  if(br&&okImg(br.bg)){top.style.backgroundImage=`linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.7)),url("${br.bg}")`;top.style.backgroundSize="cover";top.style.backgroundPosition="center";r.removeProperty("--tink");r.removeProperty("--tmut")}else top.style.backgroundImage="";
+  let lg=document.getElementById("brandLogo");
+  if(br&&okImg(br.logo)){if(!lg){lg=document.createElement("img");lg.id="brandLogo";lg.alt="";top.prepend(lg)}lg.src=br.logo}else if(lg)lg.remove();
+}
+/* ---------- estilo: logo, fondo y colores ---------- */
+let brand=null;
+function shrink(file,maxW,maxH,square){return new Promise((ok,ko)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+    let w=im.width,h=im.height,sx=0,sy=0,sw=w,sh=h;
+    if(square){const m=Math.min(w,h);sx=(w-m)/2;sy=(h-m)/2;sw=sh=m;w=h=Math.min(m,maxW)}
+    else{const k=Math.min(1,maxW/w,maxH/h);w=Math.round(w*k);h=Math.round(h*k)}
+    let cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,sx,sy,sw,sh,0,0,w,h);
+    let q=.85,d=cv.toDataURL("image/jpeg",q);
+    while(d.length>44000&&q>.35){q-=.1;d=cv.toDataURL("image/jpeg",q)}
+    while(d.length>44000&&cv.width>120){const c2=document.createElement("canvas");c2.width=Math.round(cv.width*.75);c2.height=Math.round(cv.height*.75);c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);cv=c2;d=cv.toDataURL("image/jpeg",.6)}
+    URL.revokeObjectURL(u);ok(d)};
+  im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("No pude abrir esa imagen"))};
+  im.src=u})}
+function edPreview(box){
+  const d=box._d, L=looks(d), pv=box.querySelector(".bprev"), ti=pv.querySelector("b");
+  pv.style.background=okImg(d.bg)?`linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.7)),url("${d.bg}") center/cover`:L.band;
+  pv.style.color=L.light&&!okImg(d.bg)?L.sk.tink:"#fff";
+  pv.querySelector("img").hidden=!okImg(d.logo);if(okImg(d.logo))pv.querySelector("img").src=d.logo;
+  pv.querySelector(".bacc").style.background=L.acc;
+  loadFont(L.font);ti.style.fontFamily=L.font.f;ti.style.textTransform=L.sk.up&&!(d.style.font&&d.style.font!==L.sk.hf)?"uppercase":"";
+  box.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("on",b.dataset.theme===(d.style.theme||"auto")));
+  box.querySelectorAll("[data-font]").forEach(b=>b.classList.toggle("on",b.dataset.font===(d.style.font||"")));
+  box.querySelector("[data-acc]").value=L.acc;
+}
+function brandEditor(box,cur,shop,save){
+  const rb=(cur&&cur.rubro)||(typeof prog!=="undefined"&&prog&&prog.rubro)||"barberia", sk=skinOf(rb);
+  box._d={rubro:rb,logo:(cur&&cur.logo)||"",bg:(cur&&cur.bg)||"",style:Object.assign({theme:"auto",accent:"",font:""},(cur&&cur.style)||{})};
+  Object.values(FONTS).forEach(loadFont);
+  const ic=(RUB[rb]||RUB.barberia).i;
+  box.innerHTML=`<div class="bprev"><img alt="" hidden><b>${esc(shop||"Mi negocio")}</b><span class="bacc">${ic}</span></div>
+   <div class="row" style="margin-top:12px"><label class="btn">Logo: subir o sacar foto<input type="file" accept="${"image/"+"*"}" data-file="logo" hidden></label><button type="button" class="btn" data-clear="logo">Quitar logo</button></div>
+   <div class="row" style="margin-top:8px"><label class="btn">Foto de fondo<input type="file" accept="${"image/"+"*"}" data-file="bg" hidden></label><button type="button" class="btn" data-clear="bg">Quitar fondo</button></div>
+   <p class="note">Colores</p><div class="themes">${Object.keys(THEMES).map(k=>{const c=k==="auto"?sk:THEMES[k];return `<button type="button" class="sw" data-theme="${k}" style="--sb:${c.band};--sa:${c.acc}"><i></i>${THEMES[k].n}</button>`}).join("")}</div>
+   <label class="row" style="margin-top:10px">Color de botones y sellos <input type="color" data-acc></label>
+   <p class="note">Letra de los títulos</p><div class="fonts"><button type="button" class="sw" data-font="" style="font-family:${FONTS[sk.hf].f}">Del rubro</button>${Object.keys(FONTS).map(k=>`<button type="button" class="sw" data-font="${k}" style="font-family:${FONTS[k].f}">${FONTS[k].n}</button>`).join("")}</div>
+   <button type="button" class="btn pri" data-savebrand style="margin-top:12px;width:100%">Guardar estilo</button>`;
+  edPreview(box);
+  box.onchange=async e=>{
+    const f=e.target.closest("[data-file]");if(f&&f.files[0]){const k=f.dataset.file;try{box._d[k]=await shrink(f.files[0],k==="logo"?256:900,k==="logo"?256:420,k==="logo");edPreview(box)}catch(err){toast(errMsg(err))}f.value=""}
+    if(e.target.matches("[data-acc]")){box._d.style.accent=e.target.value;edPreview(box)}
+  };
+  box.onclick=async e=>{
+    const c=e.target.closest("[data-clear]");if(c){box._d[c.dataset.clear]="";edPreview(box)}
+    const t=e.target.closest("[data-theme]");if(t){box._d.style.theme=t.dataset.theme;box._d.style.accent="";edPreview(box)}
+    const fo=e.target.closest("[data-font]");if(fo){box._d.style.font=fo.dataset.font;edPreview(box)}
+    if(e.target.closest("[data-savebrand]")){if(working)return;busy(true);try{await save({logo:box._d.logo,bg:box._d.bg,style:box._d.style});toast("Estilo guardado")}catch(err){toast(errMsg(err))}finally{busy(false)}}
+  };
+}
+/* QR del mostrador con el logo en el centro */
+function qrLogo(text,logo){return new Promise(ok=>{
+  try{const q=qrcode(0,"H");q.addData(text);q.make();const base=new Image();
+    base.onload=()=>{const n=base.width,cv=document.createElement("canvas");cv.width=cv.height=n;const x=cv.getContext("2d");x.drawImage(base,0,0);
+      if(!okImg(logo))return ok(cv.toDataURL("image/png"));
+      const lg=new Image();lg.onload=()=>{const s=Math.round(n*.22),p=Math.round(s*.12),o=(n-s)/2;x.fillStyle="#fff";x.fillRect(o-p,o-p,s+2*p,s+2*p);x.drawImage(lg,o,o,s,s);ok(cv.toDataURL("image/png"))};lg.onerror=()=>ok(cv.toDataURL("image/png"));lg.src=logo};
+    base.src=q.createDataURL(10,4)}catch(e){ok("")}})}
+/* ---------- vistas ---------- */
+const VIEWS=["client","entry","pin","landing","apin","admin"];
+function show(v){
+  view=v;$("#msg").hidden=true;
+  $("#tabs").hidden=v!=="panel";
+  ["scan","list","cfg"].forEach(k=>$("#p-"+k).classList.toggle("on",v==="panel"&&k===tab));
+  VIEWS.forEach(k=>$("#p-"+k).classList.toggle("on",v===k));
+  const adm=v==="admin"||v==="apin";
+  $("#shop").textContent=adm?"Administrador":B?(prog.shop||"Mi negocio"):"Tarjeta de sellos";
+  $("#sub").textContent=adm?"Negocios del servicio":isBarber?"Modo dueño · poné sellos y manejá clientes":B?"Tarjeta de sellos":"Sellos y descuentos para tu negocio";
+}
+function fatal(t){VIEWS.concat(["scan","list","cfg"]).forEach(k=>$("#p-"+k).classList.remove("on"));$("#tabs").hidden=true;const m=$("#msg");m.hidden=false;m.textContent=t}
+function setTab(t){if(!isBarber){show(B?"pin":"landing");return}tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));show("panel");if(t==="cfg")fillCfg();if(t==="list")renderList();}
+function renderSel(){if(BOOT.card){const a=$("#aLive");a.href=BOOT.card+"barbero.html?b="+encodeURIComponent(B);a.hidden=false}
+  const box=$("#sel");
+  if(!selCode){box.innerHTML=`<p class="empty">Escaneá el QR del cliente o escribí su código para ver su tarjeta y poner el sello.</p>`;return}
+  const d=clients.find(c=>c.code===selCode);
+  if(!d){box.innerHTML=`<p class="empty">No hay ninguna tarjeta con el código ${esc(selCode)} en este negocio.</p>`;return}
+  box.innerHTML=cardHTML(d)+(d.tel?`<p class="note">Celular: ${esc(telF(d.tel))}</p>`:"")+actsHTML(d)+histHTML(d.history)+`<p style="text-align:center;margin-top:20px"><a class="btn" href="${esc(linkFor(d.code))}">Ver como la ve el cliente</a></p>`;
+}
+function renderClient(){
+  const p=$("#p-client");
+  if(cCard===undefined){p.innerHTML=`<p class="empty">Buscando tu tarjeta…</p>`;return}
+  if(!cCard){p.innerHTML=`<p class="empty">No encontramos la tarjeta ${esc(cCode)}. Revisá el link o pedile uno nuevo al negocio.</p>`;return}
+  p.innerHTML=`<div class="cl"><div style="text-align:center"><div class="qr">${qrSVG(linkFor(cCard.code))}</div><p class="note">Mostrá este QR en cada ${unidad()} para sumar tu sello. Para guardarlo, mantenelo apretado y elegí “Descargar imagen”.</p></div>${cardHTML(cCard)}</div>`
+    +(isBarber?actsHTML(cCard):"")+histHTML(cCard.history)
+    +(isBarber?`<p style="text-align:center;margin-top:24px"><a class="btn" href="${esc(barLink(B))}">Ir al panel del negocio</a></p>`:"");
+}
+function renderList(){
+  const q=$("#iSearch").value.trim().toLowerCase(), max=maxN();
+  const qd=q.replace(/\D/g,"");const L=clients.filter(c=>!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)||(qd.length>=3&&String(c.tel||"").includes(qd))).sort((a,b)=>a.name.localeCompare(b.name));
+  $("#list").innerHTML=L.length?L.map(c=>`<li><span class="n">${esc(c.name)}${c.tel?`<span class="sub">${esc(telF(c.tel))}</span>`:""}</span><span class="c">${Math.min(c.count||0,max)}/${max}</span><button class="btn" data-o="${esc(c.code)}">Abrir</button><button class="btn" data-x="${esc(c.code)}" aria-label="Borrar">${delArm===c.code?"¿Borrar?":"✕"}</button></li>`).join(""):`<li class="empty" style="display:block">${clients.length?"Nadie coincide con la búsqueda.":"Todavía no hay clientes. Creá la primera tarjeta arriba."}</li>`;
+}
+function fillCfg(){draft=steps().map(s=>({...s}));$("#iShop").value=prog.shop||"";$("#rubInfo").textContent="Rubro: "+rub().n+". Para cambiarlo, hablá con el administrador.";const md=prog.mode==="monto"?"monto":"visita";document.querySelectorAll("input[name=mode]").forEach(r=>r.checked=r.value===md);$("#iPer").value=prog.per||"";perVis();drawSteps();fillCounter();brandEditor($("#brandEd"),brand,prog.shop,async d=>{brand=await run("saveBrand",B,pin,d);applyBrand(brand);fillCounter()})}
+async function fillCounter(){const l=counterLink(),src=await qrLogo(l,brand&&brand.logo);$("#counter").innerHTML=`<div class="qr">${src?`<img src="${src}" alt="QR del mostrador" style="display:block;width:100%;height:auto">`:qrSVG(l)}</div><p class="note">Mantené apretado el QR y elegí “Descargar imagen” para imprimirlo.</p>${shareHTML(l,"Anotate en la tarjeta de sellos de "+(prog.shop||"el negocio")+":")}`}
+function drawSteps(){$("#steps").innerHTML=draft.map((s,i)=>`<div class="row"><input type="number" min="1" max="60" value="${s.n}" data-i="${i}" data-k="n" aria-label="Sellos"><input type="text" value="${esc(s.label)}" data-i="${i}" data-k="label" maxlength="30" aria-label="Premio"><button class="btn" data-rm="${i}" aria-label="Quitar">✕</button></div>`).join("")}
+function renderAdmin(){
+  $("#kBar").textContent=alist.filter(b=>b.active).length;
+  $("#kCli").textContent=alist.reduce((s,b)=>s+b.clients,0);
+  $("#aList").innerHTML=alist.length?alist.map(b=>`<li><div class="n">${esc(b.shop)}<p class="sub">${esc((RUB[b.rubro]||RUB.barberia).n)}${b.mode==="monto"?" · por monto":""} · ${esc(b.id)} · ${b.clients} cliente${b.clients===1?"":"s"}${b.contact?" · "+esc(b.contact):""}</p></div>
+    <span class="pill ${b.active?"ok":"off"}">${b.active?"Activo":"Pausado"}</span>
+    <a class="btn" href="${esc(barLink(b.id))}">Abrir</a><button class="btn" data-tg="${esc(b.id)}">${b.active?"Pausar":"Activar"}</button><button class="btn" data-rp="${esc(b.id)}">PIN</button><button class="btn" data-st="${esc(b.id)}">Estilo</button><button class="btn" data-rb="${esc(b.id)}">Rubro</button>${b.active?"":`<button class="btn" data-del="${esc(b.id)}">Borrar</button>`}</li>`
+    +(rbOpen===b.id?`<li><form class="row" id="fRb" style="width:100%"><select id="iRb" style="flex:1 1 200px">${rubOpts(b.rubro)}</select><button class="btn pri">Cambiar rubro</button></form></li>`:"")
+    +(stOpen===b.id?`<li><div id="stEd" style="width:100%"><p class="note">Cargando estilo…</p></div></li>`:"")
+    +(delOpen===b.id?`<li><form class="row" id="fDel" style="width:100%"><p class="note" style="width:100%;margin:0">Se borra <b>${esc(b.shop)}</b> con sus ${b.clients} cliente${b.clients===1?"":"s"} y no se puede deshacer. Escribí <b>${esc(b.id)}</b> para confirmar.</p><input type="text" id="iDel" autocomplete="off" autocapitalize="none" placeholder="${esc(b.id)}"><button class="btn pri">Borrar para siempre</button></form></li>`:"")
+    +(rpOpen===b.id?`<li><form class="row" id="fRp" style="width:100%"><input type="text" id="iRp" inputmode="numeric" placeholder="PIN nuevo para ${esc(b.shop)}" maxlength="12" autocomplete="off"><button class="btn pri">Guardar PIN</button></form></li>`:"")).join("")
+    :`<li class="empty" style="display:block">Todavía no hay negocios. Creá la primera arriba.</li>`;
+}
+
+/* ---------- datos ---------- */
+async function loadCard(){
+  try{const r=await run("getCard",B,cCode);if(r.prog)prog=r.prog;cCard=r.card;}catch(e){if(cCard===undefined)cCard=null}
+  if(view==="client"){show("client");renderClient()}
+}
+function upsert(d){const i=clients.findIndex(c=>c.code===d.code);if(i>=0)clients[i]=d;else clients.push(d);if(cCard&&cCard.code===d.code)cCard=d;}
+function rerender(){if(view==="client")renderClient();else{renderSel();renderList()}}
+async function act(a,code,btn){
+  if(a==="share"){const box=(view==="client"?$("#p-client"):$("#sel")).querySelector(".share");if(!box)return;
+    box.innerHTML=`<div class="sec" style="text-align:center"><div class="qr">${qrSVG(linkFor(code))}</div>${shareHTML(linkFor(code),"Tu tarjeta de sellos de "+(prog.shop||"el negocio")+":")}</div>`;return}
+  let m=null;
+  if(a==="buy"){const i=btn&&btn.closest(".acts")&&btn.closest(".acts").querySelector(".amt");m=Math.round(Number(String(i?i.value:"").replace(/\D/g,"")));if(!m){toast("Escribí el monto de la compra");if(i)i.focus();return}}
+  if(working)return;busy(true);
+  try{const b4=((clients.find(x=>x.code===code))||cCard||{}).count||0;const d=await run("act",B,pin,code,a,m);upsert(d);rerender();
+    toast(actMsg(a,d,b4));}
+  catch(e){toast(errMsg(e))}
+  finally{busy(false)}
+}
+function openCode(raw){
+  const t=telN(raw);
+  if(t&&!/[A-Za-z]/.test(String(raw))){const c=clients.find(x=>x.tel===t);if(!c)return toast("No hay ningún cliente con ese celular");selCode=c.code;setTab("scan");renderSel();return}
+  const s=String(raw||"").toUpperCase();
+  const bm=s.match(/[?&]B=([A-Z0-9-]+)/);
+  if(bm&&bm[1].toLowerCase()!==B)return toast("Ese QR es de otro negocio");
+  const m=s.match(/[?&][CK]=([A-Z0-9]{6})/)||s.match(/^\s*([A-Z0-9]{6})\s*$/);
+  if(!m)return toast("Ese QR no es de una tarjeta de sellos");
+  selCode=m[1];setTab("scan");renderSel();
+  if(!clients.some(c=>c.code===selCode))toast("Código no encontrado en este negocio");
+}
+function decode(file){
+  const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{
+    let code=null;
+    for(const max of [1000,600,1600]){
+      const k=Math.min(1,max/Math.max(img.width,img.height)),w=Math.round(img.width*k),h=Math.round(img.height*k);
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(img,0,0,w,h);
+      const r=window.jsQR&&jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"attemptBoth"});
+      if(r){code=r.data;break}
+    }
+    URL.revokeObjectURL(u);
+    code?openCode(code):toast("No pude leer el QR. Probá más cerca y con luz");
+  };
+  img.onerror=()=>toast("No pude abrir la foto");img.src=u;
+}
+async function loginWith(p){const r=await run("listClients",B,p);pin=p;isBarber=true;clients=r.clients;prog=r.prog||prog;store.set(PK,p);}
+async function adminLoad(p){alist=await run("adminList",p);apin=p;store.set("adminPin",p);show("admin");renderAdmin();}
+const slug=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
+
+/* ---------- eventos ---------- */
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)});
+$("#file").addEventListener("change",e=>{const f=e.target.files[0];if(f)decode(f);e.target.value=""});
+$("#fCode").addEventListener("submit",e=>{e.preventDefault();openCode($("#iCode").value);$("#iCode").value=""});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(b&&!b.disabled)return act(b.dataset.a,b.dataset.c,b);
+  const c=e.target.closest("[data-copy]");if(c){try{await navigator.clipboard.writeText(c.dataset.copy);toast("Link copiado")}catch(_){toast("Mantené apretado el link para copiarlo")}}
+});
+$("#iSearch").addEventListener("input",renderList);
+$("#list").addEventListener("click",async e=>{
+  const o=e.target.closest("[data-o]"),x=e.target.closest("[data-x]");
+  if(o){selCode=o.dataset.o;setTab("scan");renderSel()}
+  if(x){const id=x.dataset.x;if(delArm!==id){delArm=id;renderList();setTimeout(()=>{if(delArm===id){delArm=null;renderList()}},3000);return}
+    delArm=null;try{await run("deleteClient",B,pin,id);clients=clients.filter(c=>c.code!==id);if(selCode===id)selCode=null;renderList();renderSel();toast("Tarjeta borrada")}catch(err){toast(errMsg(err))}}
+});
+$("#fNew").addEventListener("submit",async e=>{
+  e.preventDefault();const name=$("#iName").value.trim();if(!name)return toast("Escribí un nombre");
+  if(working)return;busy(true);
+  try{const d=await run("createClient",B,pin,name,$("#iTel").value.trim());upsert(d);$("#iName").value="";$("#iTel").value="";selCode=d.code;setTab("scan");renderSel();busy(false);act("share",d.code);toast("Tarjeta creada: "+d.code)}
+  catch(err){toast(errMsg(err))}
+  finally{busy(false)}
+});
+$("#steps").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null)return;const k=e.target.dataset.k;draft[i][k]=k==="n"?parseInt(e.target.value,10)||0:e.target.value});
+$("#steps").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b){draft.splice(+b.dataset.rm,1);drawSteps()}});
+function perVis(){const m=(document.querySelector("input[name=mode]:checked")||{}).value==="monto";$("#perRow").hidden=!m}
+document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("change",perVis));
+$("#aRub").innerHTML=`<option value="" disabled selected>Rubro del negocio</option>`+rubOpts("");
+$("#bAddStep").addEventListener("click",()=>{const m=draft.length?Math.max(...draft.map(s=>s.n)):0;draft.push({n:m+2,label:""});drawSteps()});
+$("#bSave").addEventListener("click",async()=>{
+  try{const md=(document.querySelector("input[name=mode]:checked")||{}).value||"visita";prog=await run("saveProg",B,pin,{shop:$("#iShop").value,steps:draft,mode:md,per:Number(String($("#iPer").value).replace(/\D/g,""))||0});show("panel");fillCfg();renderList();toast("Ajustes guardados")}catch(err){toast(errMsg(err))}
+});
+$("#fChPin").addEventListener("submit",async e=>{
+  e.preventDefault();const n=$("#iNewPin").value.trim();
+  try{await run("changePin",B,pin,n);pin=n;store.set(PK,n);$("#iNewPin").value="";toast("PIN cambiado")}catch(err){toast(errMsg(err))}
+});
+$("#bLogout").addEventListener("click",()=>{store.del(PK);pin=null;isBarber=false;clients=[];show("entry");toast("Modo dueño cerrado en este celular")});
+$("#bOwner").addEventListener("click",()=>{show("pin");$("#iPin").focus()});
+$("#fPin").addEventListener("submit",async e=>{
+  e.preventDefault();const p=$("#iPin").value.trim();if(!p)return;
+  try{await loginWith(p);$("#iPin").value="";
+    if(cCode){show("client");renderClient()}else{setTab("scan");renderSel()}
+    toast("Modo dueño activado");}
+  catch(err){toast(errMsg(err))}
+});
+$("#fMine").addEventListener("submit",e=>{e.preventDefault();const v=$("#iMine").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(v))return toast("El código tiene 6 letras o números");
+  cCode=v;cCard=undefined;show("client");renderClient();loadCard()});
+$("#iBar").addEventListener("input",e=>{$("#aBar").href=barLink(slug(e.target.value))});
+$("#aBar").addEventListener("click",e=>{if(slug($("#iBar").value).length<3){e.preventDefault();toast("Escribí el ID de tu negocio")}});
+/* admin */
+$("#fApin").addEventListener("submit",async e=>{e.preventDefault();const p=$("#iApin").value;
+  try{await adminLoad(p);$("#iApin").value=""}catch(err){toast(errMsg(err))}});
+let idTouched=false;
+$("#aName").addEventListener("input",e=>{if(!idTouched)$("#aId").value=slug(e.target.value)});
+$("#aId").addEventListener("input",()=>{idTouched=true});
+$("#fBar").addEventListener("submit",async e=>{
+  e.preventDefault();if(working)return;if(!$("#aRub").value)return toast("Elegí el rubro");busy(true);
+  const d={shop:$("#aName").value,id:slug($("#aId").value),pin:$("#aPin").value,contact:$("#aContact").value,rubro:$("#aRub").value};
+  try{alist=await run("adminCreate",apin,d);renderAdmin();
+    $("#aDone").innerHTML=`<div class="status">Listo: <b>${esc(d.shop)}</b> creado. Mandale este link al dueño junto con su PIN.</div>${shareHTML(barLink(d.id),"Tu panel de sellos:")}`;
+    ["#aName","#aId","#aPin","#aContact"].forEach(s=>$(s).value="");$("#aRub").selectedIndex=0;idTouched=false;}
+  catch(err){toast(errMsg(err))}
+  finally{busy(false)}
+});
+$("#aList").addEventListener("click",async e=>{
+  const tg=e.target.closest("[data-tg]"),rp=e.target.closest("[data-rp]");
+  if(tg){try{alist=await run("adminToggle",apin,tg.dataset.tg);renderAdmin()}catch(err){toast(errMsg(err))}}
+  if(rp){rpOpen=rpOpen===rp.dataset.rp?null:rp.dataset.rp;renderAdmin();const i=$("#iRp");if(i)i.focus()}
+});
+$("#aList").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(d){delOpen=delOpen===d.dataset.del?null:d.dataset.del;rpOpen=null;stOpen=null;renderAdmin();const i=$("#iDel");if(i)i.focus()}});
+$("#aList").addEventListener("click",async e=>{const t=e.target.closest("[data-st]");if(!t)return;const id=t.dataset.st;stOpen=stOpen===id?null:id;delOpen=null;rpOpen=null;rbOpen=null;renderAdmin();if(!stOpen)return;
+  const shop=(alist.find(x=>x.id===id)||{}).shop;try{const br=await run("getBrand",id);if(stOpen!==id)return;brandEditor($("#stEd"),br,shop,d=>run("adminSaveBrand",apin,id,d))}catch(err){toast(errMsg(err))}});
+$("#aList").addEventListener("click",e=>{const r=e.target.closest("[data-rb]");if(!r)return;rbOpen=rbOpen===r.dataset.rb?null:r.dataset.rb;delOpen=null;rpOpen=null;stOpen=null;renderAdmin()});
+$("#aList").addEventListener("submit",async e=>{
+  if(e.target.id==="fRb"){e.preventDefault();if(working)return;busy(true);
+    try{alist=await run("adminSetRubro",apin,rbOpen,$("#iRb").value);rbOpen=null;renderAdmin();toast("Rubro actualizado")}catch(err){toast(errMsg(err))}finally{busy(false)}return}
+  if(e.target.id==="fDel"){e.preventDefault();if(working)return;busy(true);
+    try{const id=delOpen;alist=await run("adminDelete",apin,id,$("#iDel").value);delOpen=null;renderAdmin();toast("Negocio borrado")}catch(err){toast(errMsg(err))}finally{busy(false)}return}
+  if(e.target.id!=="fRp")return;e.preventDefault();
+  try{await run("adminResetPin",apin,rpOpen,$("#iRp").value.trim());rpOpen=null;renderAdmin();toast("PIN actualizado")}catch(err){toast(errMsg(err))}
+});
+$("#bAout").addEventListener("click",()=>{store.del("adminPin");apin=null;show("apin")});
+
+/* ---------- arranque ---------- */
+(async()=>{
+  if(BOOT.admin){
+    const ap=store.get("adminPin");
+    if(ap){try{await adminLoad(ap);return}catch(e){store.del("adminPin")}}
+    show("apin");return;
+  }
+  if(!B){show("landing");return}
+  try{const r=await run("getShop",B);if(!r)return fatal("No encontramos este negocio. Revisá el link.");prog=r;try{brand=await run("getBrand",B);applyBrand(brand)}catch(_){}}
+  catch(e){return fatal("No se pudo conectar. Probá de nuevo en un rato.")}
+  if(!prog.active)return fatal("Este negocio no tiene la tarjeta de sellos activa por ahora.");
+  document.title=(prog.shop||"Mi negocio")+" · sellos";
+  const saved=store.get(PK);
+  if(saved){try{await loginWith(saved)}catch(e){if(/PIN/i.test(errMsg(e)))store.del(PK)}}
+  if(cCode){
+    show("client");renderClient();await loadCard();
+    setInterval(()=>{if(!document.hidden&&!working)loadCard()},60000);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!working)loadCard()});
+  }else if(isBarber){setTab("scan");renderSel()}
+  else show("entry");
+})();
 }
 </script>
 </body>
