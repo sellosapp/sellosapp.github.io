@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest-barbero.json">
+<meta name="theme-color" content="#15171c">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sellar">
+<script>/* app instalada: si se abre sin datos, vuelve al último negocio/cliente usado en este celular */
+(function(){try{var q=new URLSearchParams(location.search),K="last_barbero";
+if(q.get("b")||q.get("admin"))localStorage.setItem(K,location.search);
+else{var s=localStorage.getItem(K);if(s&&s.length>1)location.replace(location.pathname+s)}}catch(e){}
+if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});})();</script>
 <title>Escáner de sellos</title>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -192,7 +205,7 @@ const SKV=["stripe","sth","cbd","csh","rad","brad","bg","hf","tink","tmut"];
 const okImg=v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 const skinOf=r=>SKINS[r]||SKINS[(typeof prog!=="undefined"&&prog&&prog.rubro)||""]||SKINS.barberia;
 const fontOf=(st,sk)=>FONTS[st&&st.font]||FONTS[sk.hf]||FONTS.oswald;
-function loadFont(fo){if(!fo||!fo.g)return;const id="gf_"+fo.g.replace(/\W/g,"");if(document.getElementById(id))return;const l=document.createElement("link");l.id=id;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+fo.g+"&display=swap";document.head.appendChild(l)}
+function loadFont(fo){if(!fo||!fo.g)return;const id="gf_"+fo.g.replace(/\W/g,"");if(document.getElementById(id))return;const l=document.createElement("link");l.id=id;l.rel="stylesheet";l.href="https:\/\/fonts.googleapis.com/css2?family="+fo.g+"&display=swap";document.head.appendChild(l)}
 /* colores finales: tema elegido o los del rubro, y el color propio encima */
 function looks(br){
   const st=(br&&br.style)||{}, sk=skinOf(br&&br.rubro), t=st.theme&&st.theme!=="auto"&&THEMES[st.theme]?THEMES[st.theme]:null;

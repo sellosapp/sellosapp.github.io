@@ -4,6 +4,19 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest-panel.json">
+<meta name="theme-color" content="#15171c">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<script>/* app instalada: si se abre sin datos, vuelve al último negocio/cliente usado en este celular */
+(function(){try{var q=new URLSearchParams(location.search),K="last_panel";
+if(q.get("b")||q.get("admin"))localStorage.setItem(K,location.search);
+else{var s=localStorage.getItem(K);if(s&&s.length>1)location.replace(location.pathname+s)}}catch(e){}
+if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});})();</script>
 <title>Panel · Tarjeta de sellos</title>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
