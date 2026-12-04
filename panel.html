@@ -4,6 +4,9 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>/* despierta el servidor mientras carga la página */try{fetch("https://script.google.com/macros/s/AKfycbx-ezgzLZevlaT6OQkMPGBOTT8941lRHHLoFZ6WW2_kdL3QUSxPlEZ-ocI_B27Kf6Zl2A/exec?api=ping",{cache:"no-store"}).catch(function(){})}catch(e){}</script>
 <link rel="manifest" href="manifest-panel.json">
 <meta name="theme-color" content="#15171c">
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
@@ -462,10 +465,15 @@ async function act(a,code,btn){
     box.innerHTML=`<div class="sec" style="text-align:center"><div class="qr">${qrSVG(linkFor(code))}</div>${shareHTML(linkFor(code),"Tu tarjeta de sellos de "+(prog.shop||"el negocio")+":")}</div>`;return}
   let m=null;
   if(a==="buy"){const i=btn&&btn.closest(".acts")&&btn.closest(".acts").querySelector(".amt");m=Math.round(Number(String(i?i.value:"").replace(/\D/g,"")));if(!m){toast("Escribí el monto de la compra");if(i)i.focus();return}}
-  if(working)return;busy(true);
-  try{const b4=((clients.find(x=>x.code===code))||cCard||{}).count||0;const d=await run("act",B,pin,code,a,m);upsert(d);rerender();
-    toast(actMsg(a,d,b4));}
-  catch(e){toast(errMsg(e))}
+  if(working)return;
+  const cur=(clients.find(x=>x.code===code))||(cCard&&cCard.code===code?cCard:null), b4=(cur||{}).count||0;
+  if(a==="add"&&cur){   // se ve al instante; si el servidor falla, se vuelve atrás
+    upsert({...cur,count:b4+1,history:[...(cur.history||[]),{t:Date.now(),a:"+1"}]});rerender();toast("Sello puesto a "+cur.name);
+  }
+  busy(true);
+  try{const d=await run("act",B,pin,code,a,m);upsert(d);rerender();saveLocal();
+    if(!(a==="add"&&cur))toast(actMsg(a,d,b4));}
+  catch(e){if(a==="add"&&cur){upsert(cur);rerender()}toast(errMsg(e))}
   finally{busy(false)}
 }
 function openCode(raw){
@@ -494,7 +502,9 @@ function decode(file){
   };
   img.onerror=()=>toast("No pude abrir la foto");img.src=u;
 }
-async function loginWith(p){const r=await run("listClients",B,p);pin=p;isBarber=true;clients=r.clients;prog=r.prog||prog;store.set(PK,p);store.set("barbero_b",B);store.set("barbero_pin_"+B,p);}
+const jget=k=>{try{return JSON.parse(store.get(k)||"null")}catch(_){return null}};
+function saveLocal(){try{store.set("ps_"+B,JSON.stringify({prog,brand}));store.set("cl_"+B,JSON.stringify(clients))}catch(_){}}
+async function loginWith(p){const r=await run("listClients",B,p);pin=p;isBarber=true;clients=r.clients;prog=r.prog||prog;store.set(PK,p);store.set("barbero_b",B);store.set("barbero_pin_"+B,p);saveLocal();}
 async function adminLoad(p){alist=await run("adminList",p);apin=p;store.set("adminPin",p);show("admin");renderAdmin();}
 const slug=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
 
@@ -533,7 +543,7 @@ $("#fChPin").addEventListener("submit",async e=>{
   e.preventDefault();const n=$("#iNewPin").value.trim();
   try{await run("changePin",B,pin,n);pin=n;store.set(PK,n);store.set("barbero_pin_"+B,n);$("#iNewPin").value="";toast("PIN cambiado")}catch(err){toast(errMsg(err))}
 });
-$("#bLogout").addEventListener("click",()=>{store.del(PK);store.del("barbero_pin_"+B);pin=null;isBarber=false;clients=[];show("entry");toast("Modo dueño cerrado en este celular")});
+$("#bLogout").addEventListener("click",()=>{store.del(PK);store.del("cl_"+B);store.del("barbero_pin_"+B);pin=null;isBarber=false;clients=[];show("entry");toast("Modo dueño cerrado en este celular")});
 $("#bOwner").addEventListener("click",()=>{show("pin");$("#iPin").focus()});
 $("#fPin").addEventListener("submit",async e=>{
   e.preventDefault();const p=$("#iPin").value.trim();if(!p)return;
@@ -589,12 +599,24 @@ $("#bAout").addEventListener("click",()=>{store.del("adminPin");apin=null;show("
     show("apin");return;
   }
   if(!B){show("landing");return}
-  try{const r=await run("getShop",B);if(!r)return fatal("No encontramos este negocio. Revisá el link.");prog=r;try{brand=await run("getBrand",B);applyBrand(brand)}catch(_){}}
+  const saved=store.get(PK), cps=jget("ps_"+B), ccl=jget("cl_"+B);
+  /* rapidez: con datos guardados, el panel abre al instante y se actualiza por detrás */
+  if(saved&&cps&&cps.prog&&cps.prog.active&&Array.isArray(ccl)&&!cCode){
+    prog=cps.prog;brand=cps.brand;if(brand)applyBrand(brand);clients=ccl;pin=saved;isBarber=true;
+    document.title=(prog.shop||"Mi negocio")+" · sellos";setTab("scan");renderSel();
+    run("panelBoot",B,saved).then(r=>{
+      if(!r||!r.prog||!r.prog.active){store.del("ps_"+B);location.reload();return}
+      if(!r.ok){if(/PIN/i.test(r.pinError||"")){store.del(PK);store.del("cl_"+B);location.reload()}return}
+      prog=r.prog;brand=r.brand;if(brand)applyBrand(brand);clients=r.clients||clients;saveLocal();rerender();
+    }).catch(()=>{});
+    return;
+  }
+  let r;
+  try{r=await run("panelBoot",B,saved||"");if(!r||!r.prog)return fatal("No encontramos este negocio. Revisá el link.");prog=r.prog;brand=r.brand;if(brand)applyBrand(brand)}
   catch(e){return fatal("No se pudo conectar. Probá de nuevo en un rato.")}
   if(!prog.active)return fatal("Este negocio no tiene la tarjeta de sellos activa por ahora.");
   document.title=(prog.shop||"Mi negocio")+" · sellos";
-  const saved=store.get(PK);
-  if(saved){try{await loginWith(saved)}catch(e){if(/PIN/i.test(errMsg(e)))store.del(PK)}}
+  if(saved){if(r.ok){pin=saved;isBarber=true;clients=r.clients||[];store.set("barbero_b",B);store.set("barbero_pin_"+B,saved);saveLocal()}else if(/PIN/i.test(r.pinError||""))store.del(PK)}
   if(cCode){
     show("client");renderClient();await loadCard();
     setInterval(()=>{if(!document.hidden&&!working)loadCard()},60000);

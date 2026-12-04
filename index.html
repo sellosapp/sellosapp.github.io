@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>/* despierta el servidor mientras carga la página */try{fetch("https://script.google.com/macros/s/AKfycbx-ezgzLZevlaT6OQkMPGBOTT8941lRHHLoFZ6WW2_kdL3QUSxPlEZ-ocI_B27Kf6Zl2A/exec?api=ping",{cache:"no-store"}).catch(function(){})}catch(e){}</script>
 <link rel="manifest" href="manifest-cliente.json">
 <meta name="theme-color" content="#15171c">
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
@@ -255,36 +258,55 @@ function apply(data){
   if(!prog.active){msg("Este negocio no tiene la tarjeta de sellos activa por ahora.");return false}
   return true;
 }
+/* rapidez: la tarjeta guardada en el celular se muestra al instante y después se actualiza */
+const CKEY=()=>"card_"+B+"_"+C;
+const sig=d=>d?[d.count,d.redeemed,(d.history||[]).length,d.saldo,(d.used||[]).join()].join("|"):"";
+function keep(d){try{localStorage.setItem(CKEY(),JSON.stringify({prog:d.prog,card:d.card}))}catch(_){}}
+function fromCache(){try{const c=JSON.parse(localStorage.getItem(CKEY())||"null");if(c&&c.prog&&c.card&&c.prog.active){prog=c.prog;card=c.card;$("#shop").textContent=prog.shop||"Mi negocio";render();return true}}catch(_){}return false}
+function celebrate(o,n){
+  let t="";
+  if((n.redeemed||0)>(o.redeemed||0))t="¡Premio canjeado! 🎉";
+  else if((n.count||0)>(o.count||0)){const k=n.count-o.count;t=k>1?"¡Sumaste "+k+" sellos! 🎉":"¡Sumaste un sello! 🎉"}
+  else if((n.saldo||0)!==(o.saldo||0))t="Compra cargada ✔";
+  if(t){alertBox(t);try{navigator.vibrate&&navigator.vibrate([80,60,120])}catch(_){}}
+}
 async function load(first){
   if(!/^https:\/\/script\.google\.com\//.test(API))return msg("Falta configurar el link de la app en esta página.");
   if(B.length<3)return msg("Este link no es de un negocio. Pedile el link o el QR al negocio.");
   if(!C)C=store.get()||"";
+  const shown=first&&C?fromCache():false;
   try{
     if(!C){if(first){const d=await api("");if(apply(d))view("login")}return}
     const d=await api("&k="+C);
     if(!apply(d))return;
-    if(!d.card){if(first){C="";view("login")}return}
-    card=d.card;remember(card.code);render();
-  }catch(e){if(first)msg("No se pudo conectar. Revisá tu internet y volvé a abrir el link.")}
+    if(!d.card){if(first&&!shown){C="";view("login")}return}
+    const old=card;
+    if(first||!old||sig(old)!==sig(d.card)){card=d.card;remember(card.code);render();if(old&&!first)celebrate(old,d.card)}
+    keep(d);
+  }catch(e){if(first&&!shown)msg("No se pudo conectar. Revisá tu internet y volvé a abrir el link.")}
 }
+/* en vivo: mientras la tarjeta está abierta, consulta cada pocos segundos si hubo un sello nuevo */
+let pollT=null, pollFrom=Date.now();
+function schedule(){clearTimeout(pollT);if(document.hidden||!C)return;const age=Date.now()-pollFrom;
+  pollT=setTimeout(async()=>{await load(false);schedule()},age<5*60e3?2000:age<20*60e3?8000:30000)}
 $("#fTel").addEventListener("submit",async e=>{
   e.preventDefault();const t=$("#iTel").value.trim();if(t.replace(/\D/g,"").length<8)return alertBox("Poné tu celular con código de área");
   try{const d=await api("&tel="+encodeURIComponent(t));if(!apply(d))return;
-    if(d.card){card=d.card;remember(card.code);render()}else{$("#sTel").value=t;view("signup");$("#sName").focus()}}
+    if(d.card){card=d.card;remember(card.code);render();keep(d);pollFrom=Date.now();schedule()}else{$("#sTel").value=t;view("signup");$("#sName").focus()}}
   catch(_){alertBox("No se pudo conectar. Probá de nuevo.")}
 });
 $("#fSign").addEventListener("submit",async e=>{
   e.preventDefault();const btn=e.target.querySelector("button");btn.disabled=true;
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:"signup",b:B,name:$("#sName").value,tel:$("#sTel").value})});
     const d=await r.json();if(d.error)throw new Error(d.error);if(!apply(d))return;
-    card=d.card;remember(card.code);render();}
+    card=d.card;remember(card.code);render();keep(d);pollFrom=Date.now();schedule();}
   catch(err){alertBox(errOf(err))}
   finally{btn.disabled=false}
 });
 function alertBox(t){let el=$("#toast");if(!el){el=document.createElement("div");el.id="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),3000)}
-loadBrand();load(true);
-setInterval(()=>{if(!document.hidden)load(false)},60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(false)});
+loadBrand();load(true).then(schedule);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){pollFrom=Date.now();load(false).then(schedule)}else clearTimeout(pollT)});
+addEventListener("pointerdown",()=>{if(Date.now()-pollFrom>60e3){pollFrom=Date.now();schedule()}},{passive:true});
 }
 </script>
 </body>

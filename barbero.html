@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>/* despierta el servidor mientras carga la página */try{fetch("https://script.google.com/macros/s/AKfycbx-ezgzLZevlaT6OQkMPGBOTT8941lRHHLoFZ6WW2_kdL3QUSxPlEZ-ocI_B27Kf6Zl2A/exec?api=ping",{cache:"no-store"}).catch(function(){})}catch(e){}</script>
 <link rel="manifest" href="manifest-barbero.json">
 <meta name="theme-color" content="#15171c">
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
@@ -280,9 +283,16 @@ async function startCam(){
     const v=$("#v");v.srcObject=stream;await v.play();$("#bCam").hidden=true;scanning=true;st.set("barbero_cam","1");tick();
   }catch(e){toast("Permití el uso de la cámara para escanear");$("#bCam").hidden=false}
 }
-function tick(){
+/* lector de QR del propio celular (más rápido, Android/Chrome); si no existe, usa jsQR */
+let det=null;
+try{if("BarcodeDetector" in window)BarcodeDetector.getSupportedFormats().then(f=>{if(f.includes("qr_code"))det=new BarcodeDetector({formats:["qr_code"]})}).catch(()=>{})}catch(_){}
+async function tick(){
   if(!scanning)return;
   const v=$("#v");
+  if(det&&v.readyState>=2&&v.videoWidth){
+    try{const r=await det.detect(v);if(!scanning)return;if(r&&r[0]&&r[0].rawValue){scanning=false;onScan(r[0].rawValue);return}}catch(_){det=null}
+    requestAnimationFrame(tick);return;
+  }
   if(v.readyState>=2&&v.videoWidth){
     const k=Math.min(1,560/Math.max(v.videoWidth,v.videoHeight)),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);
     cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);
@@ -300,10 +310,16 @@ $("#res").addEventListener("click",async e=>{
   const a=b.dataset.a;if(a==="next")return resume();
   let m=null;
   if(a==="buy"){const i=$("#res .amt");m=Math.round(Number(String(i?i.value:"").replace(/\D/g,"")));if(!m){toast("Escribí el monto de la compra");if(i)i.focus();return}}
+  const prev=card, b4=card.count||0;
+  if(a==="add"){   // se ve al instante; si el servidor falla, se vuelve atrás
+    card={...card,count:b4+1,history:[...(card.history||[]),{t:Date.now(),a:"+1"}]};render();toast("Sello puesto a "+card.name);
+    try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
+  }
   busy=true;document.body.classList.add("busy");
-  try{const b4=card.count||0;const d=await post({api:"act",b:B,pin:PIN,code:card.code,a,m});card=d.card;render();
-    toast(actMsg(a,card,b4))}
-  catch(err){toast(errOf(err));if(/PIN/i.test(errOf(err))){st.del("barbero_pin_"+B);PIN=null;show("login")}}
+  try{const d=await post({api:"act",b:B,pin:PIN,code:prev.code,a,m});
+    if(card&&card.code===prev.code){const cur=card;card=d.card;if(a!=="add"||cur.count!==card.count){lastCount=a==="add"?b4:lastCount;render()}}
+    if(a!=="add")toast(actMsg(a,d.card,b4))}
+  catch(err){if(a==="add"&&card&&card.code===prev.code){card=prev;lastCount=null;render()}toast(errOf(err));if(/PIN/i.test(errOf(err))){st.del("barbero_pin_"+B);PIN=null;show("login")}}
   finally{busy=false;document.body.classList.remove("busy")}
 });
 $("#fFind").addEventListener("submit",async e=>{
@@ -317,7 +333,7 @@ $("#fFind").addEventListener("submit",async e=>{
 $("#fLogin").addEventListener("submit",async e=>{
   e.preventDefault();const b=clean($("#iBar").value),p=$("#iPin").value.trim();
   if(b.length<3||!p)return toast("Completá el ID y el PIN");
-  try{const d=await post({api:"login",b,pin:p});B=b;PIN=p;prog=d.prog;st.set("barbero_b",B);st.set("barbero_pin_"+B,PIN);st.set("pin_"+B,PIN);$("#iPin").value="";
+  try{const d=await post({api:"login",b,pin:p});B=b;PIN=p;prog=d.prog;st.set("prog_"+B,JSON.stringify(prog));st.set("barbero_b",B);st.set("barbero_pin_"+B,PIN);st.set("pin_"+B,PIN);$("#iPin").value="";
     head();show("scan");startCam()}
   catch(err){toast(errOf(err))}
 });
@@ -328,7 +344,10 @@ $("#bOut").addEventListener("click",()=>{st.del("barbero_pin_"+B);st.del("pin_"+
   if(!/^https:\/\/script\.google\.com\//.test(API)){$("#msg").hidden=false;$("#msg").textContent="Falta configurar el link de la app.";return}
   $("#iBar").value=B;
   if(!B||!PIN){show("login");return}
-  try{const d=await post({api:"login",b:B,pin:PIN});prog=d.prog}catch(err){st.del("barbero_pin_"+B);PIN=null;show("login");toast(errOf(err));return}
+  let cp=null;try{cp=JSON.parse(st.get("prog_"+B)||"null")}catch(_){}
+  const check=post({api:"login",b:B,pin:PIN}).then(d=>{prog=d.prog;st.set("prog_"+B,JSON.stringify(prog));head();return true})
+    .catch(err=>{if(/PIN|no encontrado|pausad|activo/i.test(errOf(err))){st.del("barbero_pin_"+B);st.del("prog_"+B);PIN=null;scanning=false;show("login");toast(errOf(err))}return false});
+  if(cp){prog=cp}else if(!(await check))return;   // con el negocio guardado abre al instante y verifica el PIN por detrás
   head();show("scan");
   const k=String(q.get("k")||"").toUpperCase();
   if(/^[A-Z0-9]{6}$/.test(k)){openCode(k)}
