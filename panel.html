@@ -89,10 +89,14 @@ label.opt{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:16px
 
 [hidden]{display:none!important}
 .list li{flex-wrap:wrap}
+#aList .n{flex:1 1 100%;white-space:normal;overflow:visible;font-size:17px;word-break:break-word}
+#aList .bill{display:block;margin-top:4px;font-size:14px;font-weight:600}
+.bill.late{color:light-dark(#b42318,#ff8a80)}.bill.soon{color:light-dark(#a15c00,#ffcc66)}.bill.okb{color:light-dark(#17672a,#8fe0a2)}.bill.none{color:var(--mut);font-weight:500}
+.afil{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.afil input{flex:1 1 220px}.afil select{flex:0 1 200px}
 .pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
 .pill.ok{background:light-dark(#e3f4e6,#173a20);color:light-dark(#17672a,#8fe0a2)}
 .pill.off{background:var(--soft);color:var(--mut)}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}
 .kpi{border:2px solid var(--ink);border-radius:14px;padding:14px 16px}
 .kpi b{display:block;font:600 clamp(30px,7vw,42px)/1 Oswald,sans-serif}
 .kpi span{font-size:14px;color:var(--mut)}
@@ -216,7 +220,7 @@ html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:up
       <form class="row" id="fApin"><input type="password" id="iApin" autocomplete="current-password" placeholder="Clave"><button class="btn pri">Entrar</button></form></div>
   </section>
   <section class="panel" id="p-admin">
-    <div class="kpis"><div class="kpi"><b id="kBar">0</b><span>negocios activos</span></div><div class="kpi"><b id="kCli">0</b><span>clientes en total</span></div></div>
+    <div class="kpis"><div class="kpi"><b id="kBar">0</b><span>negocios activos</span></div><div class="kpi"><b id="kCli">0</b><span>clientes en total</span></div><div class="kpi"><b id="kCob">0</b><span>para cobrar (7 días)</span></div></div>
     <div class="card"><h2>Nuevo negocio</h2>
       <form class="form sec" id="fBar" style="margin-top:14px">
         <input type="text" id="aName" placeholder="Nombre (ej. Fade Corte)" maxlength="40">
@@ -228,7 +232,9 @@ html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:up
       </form>
       <div id="aDone"></div>
     </div>
-    <div class="sec"><h3>Negocios</h3><ul class="list" id="aList"></ul></div>
+    <div class="sec"><h3>Negocios</h3>
+      <div class="afil"><input type="text" enterkeyhint="search" id="aQ" placeholder="🔍 Buscar por nombre, ID, contacto o rubro" autocomplete="off"><select id="aF"><option value="all">Todos</option><option value="cobrar">Para cobrar (vencidos o 7 días)</option><option value="late">Solo vencidos</option><option value="none">Sin fecha de cobro</option><option value="off">Pausados</option></select></div>
+      <ul class="list" id="aList"></ul></div>
     <div class="sec"><button class="btn" id="bAout">Cerrar modo administrador</button></div>
   </section>
 </main>
@@ -243,7 +249,7 @@ const BOOT = (()=>{const q=new URLSearchParams(location.search),b=String(q.get("
   return {b:/^[a-z0-9-]{3,30}$/.test(b)?b:"",c:/^[A-Z0-9]{6}$/.test(c)?c:"",admin:q.get("admin")==="1",url:API,card:location.origin+"/"}})();
 const B = BOOT.b;
 let pin=null, isBarber=false, prog={shop:"",steps:[]}, clients=[], selCode=null, tab="scan", lastCount={}, delArm=null, draft=null, view="", cCode=BOOT.c, cCard=undefined, working=false;
-let apin=null, alist=[], rpOpen=null, delOpen=null, stOpen=null, rbOpen=null;
+let apin=null, alist=[], rpOpen=null, delOpen=null, stOpen=null, rbOpen=null, payOpen=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SVGI=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -502,17 +508,40 @@ function renderList(){
 function fillCfg(){draft=steps().map(s=>({...s}));$("#iShop").value=prog.shop||"";$("#iWa").value=prog.wa?telF(prog.wa):"";$("#rubInfo").textContent="Rubro: "+rub().n+". Para cambiarlo, hablá con el administrador.";const md=prog.mode==="monto"?"monto":"visita";document.querySelectorAll("input[name=mode]").forEach(r=>r.checked=r.value===md);$("#iPer").value=prog.per||"";perVis();drawSteps();fillCounter();brandEditor($("#brandEd"),brand,prog.shop,async d=>{brand=await run("saveBrand",B,pin,d);applyBrand(brand);fillCounter()})}
 async function fillCounter(){const l=counterLink(),src=await qrLogo(l,brand&&brand.logo);$("#counter").innerHTML=`<div class="qr">${src?`<img src="${src}" alt="QR del mostrador" style="display:block;width:100%;height:auto">`:qrSVG(l)}</div><p class="note">Mantené apretado el QR y elegí “Descargar imagen” para imprimirlo.</p>${shareHTML(l,"Anotate en la tarjeta de sellos de "+(prog.shop||"el negocio")+":")}`}
 function drawSteps(){$("#steps").innerHTML=draft.map((s,i)=>`<div class="row"><input type="number" min="1" max="60" value="${s.n}" data-i="${i}" data-k="n" aria-label="Sellos"><input type="text" value="${esc(s.label)}" data-i="${i}" data-k="label" maxlength="30" aria-label="Premio"><button class="btn" data-rm="${i}" aria-label="Quitar">✕</button></div>`).join("")}
+const PLANS=[[1,"Mensual"],[3,"3 meses"],[6,"6 meses"],[12,"Anual"],[0,"Pago único"]];
+function ymdL(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dmy(v){if(!v)return"";const[y,m,d]=v.split("-");return d+"/"+m+"/"+y}
+function daysTo(v){if(!v)return null;const[y,m,d]=v.split("-").map(Number),t=new Date();return Math.round((new Date(y,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)}
+function addM(v,n){const t=new Date();let base=new Date(t.getFullYear(),t.getMonth(),t.getDate());if(v){const[y,m,d]=v.split("-").map(Number),x=new Date(y,m-1,d);if(x>base)base=x}const d0=base.getDate();base.setMonth(base.getMonth()+n);if(base.getDate()<d0)base.setDate(0);return ymdL(base)}
+function antig(v){if(!v)return"";const[y,m]=v.split("-").map(Number),t=new Date(),mm=(t.getFullYear()-y)*12+t.getMonth()+1-m;return mm<1?"este mes":mm===1?"hace 1 mes":mm<12?"hace "+mm+" meses":"hace "+Math.floor(mm/12)+" año"+(mm>=24?"s":"")+(mm%12?" y "+mm%12+" mes"+(mm%12>1?"es":""):"")}
+function billOf(b){const n=daysTo(b.vence);
+  if(n===null)return b.plan?{c:"okb",t:"✅ "+b.plan+(b.paid?" · pagó el "+dmy(b.paid):""),k:9e9}:{c:"none",t:"Sin fecha de cobro cargada",k:8e9};
+  const pl=b.plan?b.plan+" · ":"";
+  if(n<0)return{c:"late",t:"🔴 "+pl+"Vencido hace "+(-n)+" día"+(n===-1?"":"s")+" ("+dmy(b.vence)+")",k:n};
+  if(n===0)return{c:"late",t:"🔴 "+pl+"Hay que cobrar HOY",k:0};
+  if(n<=7)return{c:"soon",t:"🟡 "+pl+"Cobrar el "+dmy(b.vence)+" (faltan "+n+" día"+(n===1?"":"s")+")",k:n};
+  return{c:"okb",t:"🟢 "+pl+"Próximo cobro "+dmy(b.vence)+" (faltan "+n+" días)",k:n}}
+function telDig(t){let d=String(t||"").replace(/\D/g,"");if(d.startsWith("549"))d=d.slice(3);else if(d.startsWith("54"))d=d.slice(2);if(d.startsWith("0"))d=d.slice(1);d=d.replace(/^(\d{2,4})15(\d{6,8})$/,"$1$2");return d.length===10?"549"+d:""}
 function renderAdmin(){
   $("#kBar").textContent=alist.filter(b=>b.active).length;
   $("#kCli").textContent=alist.reduce((s,b)=>s+b.clients,0);
-  $("#aList").innerHTML=alist.length?alist.map(b=>`<li><div class="n">${esc(b.shop)}<p class="sub">${esc((RUB[b.rubro]||RUB.barberia).n)}${b.mode==="monto"?" · por monto":""} · ${esc(b.id)} · ${b.clients} cliente${b.clients===1?"":"s"}${b.contact?" · "+esc(b.contact):""}</p></div>
+  $("#kCob").textContent=alist.filter(b=>b.active&&b.vence&&daysTo(b.vence)<=7).length;
+  const q=($("#aQ").value||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""),f=$("#aF").value;
+  const L=alist.map(b=>({b,bl:billOf(b)})).filter(({b,bl})=>{
+    if(q&&!(b.shop+" "+b.id+" "+b.contact+" "+(RUB[b.rubro]||RUB.barberia).n+" "+b.plan).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(q))return false;
+    const n=daysTo(b.vence);
+    if(f==="cobrar")return b.active&&n!==null&&n<=7;if(f==="late")return n!==null&&n<0;if(f==="none")return!b.vence&&!b.plan;if(f==="off")return!b.active;return true})
+    .sort((x,y)=>(y.b.active-x.b.active)||(x.bl.k-y.bl.k)||x.b.shop.localeCompare(y.b.shop));
+  $("#aList").innerHTML=L.length?L.map(({b,bl})=>{const wa=telDig(b.contact),n=daysTo(b.vence);return`<li><div class="n">${esc(b.shop)}<p class="sub">${esc((RUB[b.rubro]||RUB.barberia).n)}${b.mode==="monto"?" · por monto":""} · ${esc(b.id)} · ${b.clients} cliente${b.clients===1?"":"s"}${b.contact?" · "+esc(b.contact):""}${b.since?" · cliente desde "+dmy(b.since)+" ("+antig(b.since)+")":""}</p><span class="bill ${bl.c}">${esc(bl.t)}</span></div>
     <span class="pill ${b.active?"ok":"off"}">${b.active?"Activo":"Pausado"}</span>
-    <a class="btn" href="${esc(barLink(b.id))}">Abrir</a><button class="btn" data-tg="${esc(b.id)}">${b.active?"Pausar":"Activar"}</button><button class="btn" data-rp="${esc(b.id)}">PIN</button><button class="btn" data-st="${esc(b.id)}">Estilo</button><button class="btn" data-rb="${esc(b.id)}">Rubro</button>${b.active?"":`<button class="btn" data-del="${esc(b.id)}">Borrar</button>`}</li>`
+    <a class="btn" href="${esc(barLink(b.id))}">Abrir</a><button class="btn" data-tg="${esc(b.id)}">${b.active?"Pausar":"Activar"}</button><button class="btn" data-rp="${esc(b.id)}">PIN</button><button class="btn" data-st="${esc(b.id)}">Estilo</button><button class="btn" data-rb="${esc(b.id)}">Rubro</button><button class="btn" data-pay="${esc(b.id)}">💰 Cobro</button>${wa&&n!==null&&n<=7?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent("¡Hola! Te escribo de SellosApp por la tarjeta de sellos de "+b.shop+". "+(n<0?"El abono venció el "+dmy(b.vence):n===0?"Hoy vence el abono":"El abono vence el "+dmy(b.vence))+". ¿Cómo querés abonarlo?")}">📲 Recordar pago</a>`:""}${b.active?"":`<button class="btn" data-del="${esc(b.id)}">Borrar</button>`}</li>`
     +(rbOpen===b.id?`<li><form class="row" id="fRb" style="width:100%"><select id="iRb" style="flex:1 1 200px">${rubOpts(b.rubro)}</select><button class="btn pri">Cambiar rubro</button></form></li>`:"")
     +(stOpen===b.id?`<li><div id="stEd" style="width:100%"><p class="note">Cargando estilo…</p></div></li>`:"")
     +(delOpen===b.id?`<li><form class="row" id="fDel" style="width:100%"><p class="note" style="width:100%;margin:0">Se borra <b>${esc(b.shop)}</b> con sus ${b.clients} cliente${b.clients===1?"":"s"} y no se puede deshacer. Escribí <b>${esc(b.id)}</b> para confirmar.</p><input type="text" id="iDel" autocomplete="off" autocapitalize="none" placeholder="${esc(b.id)}"><button class="btn pri">Borrar para siempre</button></form></li>`:"")
-    +(rpOpen===b.id?`<li><form class="row" id="fRp" style="width:100%"><input type="text" id="iRp" inputmode="numeric" placeholder="PIN nuevo para ${esc(b.shop)}" maxlength="12" autocomplete="off"><button class="btn pri">Guardar PIN</button></form></li>`:"")).join("")
-    :`<li class="empty" style="display:block">Todavía no hay negocios. Creá la primera arriba.</li>`;
+    +(rpOpen===b.id?`<li><form class="row" id="fRp" style="width:100%"><input type="text" id="iRp" inputmode="numeric" placeholder="PIN nuevo para ${esc(b.shop)}" maxlength="12" autocomplete="off"><button class="btn pri">Guardar PIN</button></form></li>`:"")
+    +(payOpen===b.id?`<li><form class="row" id="fPay" style="width:100%;flex-wrap:wrap"><p class="note" style="width:100%;margin:0">Registrá el pago de <b>${esc(b.shop)}</b>. La fecha del próximo cobro se calcula sola (si todavía no venció, se suma a la fecha actual); la podés cambiar.</p><select id="iPlan" style="flex:1 1 160px">${PLANS.map(([m,t])=>`<option value="${m}">${t}</option>`).join("")}</select><label style="display:flex;align-items:center;gap:6px;flex:1 1 220px">Próximo cobro <input type="date" id="iVence" style="flex:1"></label><button class="btn pri">Registrar pago</button>${b.vence||b.plan?`<button type="button" class="btn" id="bPayClr">Quitar fecha</button>`:""}</form></li>`:"")}).join("")
+    :`<li class="empty" style="display:block">${alist.length?"No hay negocios que coincidan.":"Todavía no hay negocios. Creá el primero arriba."}</li>`;
+  const ip=$("#iPlan");if(ip){const b=alist.find(x=>x.id===payOpen)||{},pi=PLANS.find(p=>p[1]===b.plan);if(pi)ip.value=pi[0];const up=()=>{const m=+ip.value,iv=$("#iVence");iv.disabled=!m;iv.value=m?addM(b.vence,m):""};ip.onchange=up;up()}
 }
 
 /* ---------- datos ---------- */
@@ -637,13 +666,18 @@ $("#fBar").addEventListener("submit",async e=>{
 $("#aList").addEventListener("click",async e=>{
   const tg=e.target.closest("[data-tg]"),rp=e.target.closest("[data-rp]");
   if(tg){try{alist=await run("adminToggle",apin,tg.dataset.tg);renderAdmin()}catch(err){toast(errMsg(err))}}
-  if(rp){rpOpen=rpOpen===rp.dataset.rp?null:rp.dataset.rp;renderAdmin();const i=$("#iRp");if(i)i.focus()}
+  if(rp){rpOpen=rpOpen===rp.dataset.rp?null:rp.dataset.rp;payOpen=null;renderAdmin();const i=$("#iRp");if(i)i.focus()}
 });
-$("#aList").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(d){delOpen=delOpen===d.dataset.del?null:d.dataset.del;rpOpen=null;stOpen=null;renderAdmin();const i=$("#iDel");if(i)i.focus()}});
-$("#aList").addEventListener("click",async e=>{const t=e.target.closest("[data-st]");if(!t)return;const id=t.dataset.st;stOpen=stOpen===id?null:id;delOpen=null;rpOpen=null;rbOpen=null;renderAdmin();if(!stOpen)return;
+$("#aList").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(d){delOpen=delOpen===d.dataset.del?null:d.dataset.del;rpOpen=null;payOpen=null;stOpen=null;renderAdmin();const i=$("#iDel");if(i)i.focus()}});
+$("#aList").addEventListener("click",async e=>{const t=e.target.closest("[data-st]");if(!t)return;const id=t.dataset.st;stOpen=stOpen===id?null:id;delOpen=null;payOpen=null;rpOpen=null;rbOpen=null;renderAdmin();if(!stOpen)return;
   const shop=(alist.find(x=>x.id===id)||{}).shop;try{const br=await run("getBrand",id);if(stOpen!==id)return;brandEditor($("#stEd"),br,shop,d=>run("adminSaveBrand",apin,id,d))}catch(err){toast(errMsg(err))}});
-$("#aList").addEventListener("click",e=>{const r=e.target.closest("[data-rb]");if(!r)return;rbOpen=rbOpen===r.dataset.rb?null:r.dataset.rb;delOpen=null;rpOpen=null;stOpen=null;renderAdmin()});
+$("#aList").addEventListener("click",e=>{const r=e.target.closest("[data-rb]");if(!r)return;rbOpen=rbOpen===r.dataset.rb?null:r.dataset.rb;delOpen=null;payOpen=null;rpOpen=null;stOpen=null;renderAdmin()});
+$("#aList").addEventListener("click",async e=>{const p=e.target.closest("[data-pay]");if(p){payOpen=payOpen===p.dataset.pay?null:p.dataset.pay;delOpen=rpOpen=stOpen=rbOpen=null;renderAdmin();return}
+  if(e.target.id==="bPayClr"){if(working)return;busy(true);try{alist=await run("adminPay",apin,payOpen,{vence:"",plan:""});payOpen=null;renderAdmin();toast("Fecha de cobro quitada")}catch(err){toast(errMsg(err))}finally{busy(false)}}});
+$("#aQ").addEventListener("input",renderAdmin);$("#aF").addEventListener("change",renderAdmin);
 $("#aList").addEventListener("submit",async e=>{
+  if(e.target.id==="fPay"){e.preventDefault();if(working)return;const m=+$("#iPlan").value,v=$("#iVence").value;if(m&&!v){toast("Elegí la fecha del próximo cobro");return}busy(true);
+    try{alist=await run("adminPay",apin,payOpen,{vence:m?v:"",plan:(PLANS.find(p=>p[0]===m)||[0,""])[1]});payOpen=null;renderAdmin();toast("Pago registrado")}catch(err){toast(errMsg(err))}finally{busy(false)}return}
   if(e.target.id==="fRb"){e.preventDefault();if(working)return;busy(true);
     try{alist=await run("adminSetRubro",apin,rbOpen,$("#iRb").value);rbOpen=null;renderAdmin();toast("Rubro actualizado")}catch(err){toast(errMsg(err))}finally{busy(false)}return}
   if(e.target.id==="fDel"){e.preventDefault();if(working)return;busy(true);
