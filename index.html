@@ -94,6 +94,16 @@ body.busy .btn{pointer-events:none;opacity:.6}
 .sw i{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--sb) 50%,var(--sa) 50%);border:1px solid #fff}
 .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
 input[type=color]{width:56px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:3px}
+body{background:var(--bg)}
+h1,h2,h3,.dot,.kpi b,.bprev b{font-family:var(--hf,Oswald),Impact,sans-serif}
+html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:uppercase;letter-spacing:.06em}
+.top::after{background:var(--stripe,repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 28px,var(--stripe2,#1d4ed8) 28px 42px,#fff 42px 56px));height:var(--sth,6px)}
+.top{color:var(--tink,#fff)}.top p,.tabs button{color:var(--tmut,#c9cbd1)}.tabs button[aria-selected=true]{color:var(--tink,#fff);border-color:var(--tink,#fff)}
+.card{border:var(--cbd,2px solid var(--ink));border-radius:var(--rad,16px);box-shadow:var(--csh,6px 6px 0 var(--ink))}
+.qr{border:var(--cbd,2px solid var(--ink));border-radius:var(--rad,12px)}
+.btn,input[type=text],input[type=number],input[type=password],input[type=tel],select{border-radius:var(--brad,10px)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fonts .sw{justify-content:center;font-size:19px;font-weight:600;min-height:52px}
 </style>
 </head>
 <body>
@@ -146,15 +156,45 @@ const saldoTxt=d=>byMonto()?` Lleva ${money(d.saldo||0)} de ${money(prog.per)} p
 const histTxt=x=>x.m!=null?"Compra "+money(x.m)+(x.n?" · +"+x.n+" sello"+(x.n>1?"s":""):"")+(x.x?" (anulada)":""):x.a==="+1"?"Sello":x.a==="-1"?"Sello anulado":x.a==="anula"?"Compra anulada":"Canje: "+esc(x.r||"premio");
 const canUndo=d=>{const h=d.history||[],l=h[h.length-1];return (d.count||0)>0||!!(l&&l.m!=null&&!l.x)};
 const rubOpts=sel=>Object.keys(RUB).map(k=>`<option value="${k}"${k===sel?" selected":""}>${RUB[k].n}</option>`).join("");
-const THEMES={clasico:{n:"Clásico",band:"#15171c",acc:"#c1121f"},dorado:{n:"Dorado",band:"#141210",acc:"#b8860b"},azul:{n:"Azul",band:"#0f2a4a",acc:"#1d5fd1"},verde:{n:"Verde",band:"#0f2e24",acc:"#15803d"},bordo:{n:"Bordó",band:"#2a0f17",acc:"#9f1239"}};
+const THEMES={auto:{n:"Del rubro"},clasico:{n:"Clásico",band:"#15171c",acc:"#c1121f"},dorado:{n:"Dorado",band:"#141210",acc:"#b8860b"},azul:{n:"Azul",band:"#0f2a4a",acc:"#1d5fd1"},verde:{n:"Verde",band:"#0f2e24",acc:"#15803d"},bordo:{n:"Bordó",band:"#2a0f17",acc:"#9f1239"}};
+const FONTS={oswald:{n:"Angosta",f:"Oswald,Impact,sans-serif",g:"Oswald:wght@500;600"},playfair:{n:"Elegante",f:"'Playfair Display',Georgia,serif",g:"Playfair+Display:wght@600;700"},cormorant:{n:"Delicada",f:"'Cormorant Garamond',Georgia,serif",g:"Cormorant+Garamond:wght@600;700"},bodoni:{n:"Boutique",f:"'Bodoni Moda',Didot,serif",g:"Bodoni+Moda:wght@600;700"},fraunces:{n:"Clásica",f:"Fraunces,Georgia,serif",g:"Fraunces:wght@600;700"},baloo:{n:"Redondeada",f:"'Baloo 2',system-ui,sans-serif",g:"Baloo+2:wght@600;700"},archivo:{n:"Gruesa",f:"'Archivo Black',Impact,sans-serif",g:"Archivo+Black"},montserrat:{n:"Moderna",f:"Montserrat,system-ui,sans-serif",g:"Montserrat:wght@700;800"},pacifico:{n:"Manuscrita",f:"Pacifico,cursive",g:"Pacifico"}};
+const SKINS={
+ barberia:{band:"#15171c",acc:"#c1121f",hf:"oswald"},
+ peluqueria:{band:"#2a2230",acc:"#a8577e",hf:"playfair",v:{stripe:"linear-gradient(90deg,#a8577e,#f0c3d6,#a8577e)",sth:"4px",cbd:"1.5px solid var(--line)",csh:"0 10px 30px rgba(0,0,0,.12)",rad:"22px",brad:"999px"}},
+ unas:{band:"#f7dde3",acc:"#d4567f",light:1,tink:"#5a2236",tmut:"#9a5a6e",hf:"cormorant",v:{stripe:"radial-gradient(circle,#d4567f 3px,transparent 3.5px) 0 0/16px 7px",sth:"7px",cbd:"1.5px solid #f0c6d1",csh:"0 8px 24px rgba(212,86,127,.16)",rad:"24px",brad:"999px",bg:"light-dark(#fff8f9,#161012)"}},
+ estetica:{band:"#ece3d8",acc:"#a47b52",light:1,tink:"#3e3128",tmut:"#7d6b5c",hf:"cormorant",v:{stripe:"linear-gradient(90deg,transparent,#a47b52,transparent)",sth:"3px",cbd:"1px solid #d9cbbb",csh:"0 10px 30px rgba(62,49,40,.10)",rad:"20px",brad:"999px",bg:"light-dark(#fcfaf7,#14120f)"}},
+ cafeteria:{band:"#3a2417",acc:"#b4692a",hf:"playfair",v:{stripe:"repeating-linear-gradient(90deg,#d39a5e 0 12px,transparent 12px 20px)",sth:"5px",cbd:"2px solid #3a2417",csh:"5px 5px 0 #d39a5e",rad:"18px",bg:"light-dark(#fbf5ec,#15100c)"}},
+ heladeria:{band:"#ffe1ec",acc:"#f0587f",light:1,tink:"#6b2550",tmut:"#a0587f",hf:"baloo",v:{stripe:"repeating-linear-gradient(90deg,#ff9ebb 0 20px,#ffd58a 20px 40px,#9be3d0 40px 60px,#b9b2ff 60px 80px)",sth:"8px",cbd:"2px solid #ffc2d4",csh:"0 8px 0 #ffc2d4",rad:"28px",brad:"999px",bg:"light-dark(#fffafc,#170f13)"}},
+ panaderia:{band:"#5c3a1e",acc:"#c97a22",hf:"fraunces",v:{stripe:"repeating-linear-gradient(-45deg,#e8b56d 0 6px,#5c3a1e 6px 12px)",sth:"6px",cbd:"2px solid #5c3a1e",csh:"6px 6px 0 #e8b56d",rad:"20px",bg:"light-dark(#fdf7ee,#16110b)"}},
+ comida:{band:"#2b1a14",acc:"#d9442b",hf:"montserrat",v:{stripe:"repeating-conic-gradient(#d9442b 0 25%,#fff 0 50%) 0 0/12px 12px",sth:"12px",cbd:"2px solid var(--ink)",csh:"6px 6px 0 #d9442b",rad:"14px"}},
+ ropa:{band:"#0e0e0e",acc:"#1c1c1c",hf:"bodoni",up:1,v:{stripe:"linear-gradient(#fff,#fff) 0 50%/100% 1px no-repeat,#0e0e0e",sth:"9px",cbd:"1px solid var(--ink)",csh:"none",rad:"0px",brad:"0px"}},
+ lavadero:{band:"#0b3a7e",acc:"#0e8fd0",hf:"archivo",v:{stripe:"repeating-linear-gradient(90deg,#0ea5e9 0 24px,#7dd3fc 24px 48px,#fff 48px 56px)",sth:"6px",cbd:"2px solid #0b3a7e",csh:"6px 6px 0 #7dd3fc",rad:"16px"}},
+ mascotas:{band:"#12524c",acc:"#e08a00",hf:"baloo",v:{stripe:"radial-gradient(circle,#f59e0b 3px,transparent 3.5px) 0 0/14px 8px,#12524c",sth:"8px",cbd:"2px solid #12524c",csh:"6px 6px 0 #f5b544",rad:"22px",brad:"14px"}},
+ otro:{band:"#1e293b",acc:"#4f46e5",hf:"montserrat",v:{stripe:"linear-gradient(90deg,#4f46e5,#06b6d4)",sth:"5px",cbd:"1.5px solid var(--line)",csh:"0 10px 30px rgba(0,0,0,.1)",rad:"18px"}}
+};
+const SKV=["stripe","sth","cbd","csh","rad","brad","bg","hf","tink","tmut"];
 const okImg=v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-const brandAcc=st=>{st=st||{};const t=THEMES[st.theme]||THEMES.clasico;return /^#[0-9a-f]{6}$/i.test(st.accent||"")?st.accent:t.acc};
+const skinOf=r=>SKINS[r]||SKINS[(typeof prog!=="undefined"&&prog&&prog.rubro)||""]||SKINS.barberia;
+const fontOf=(st,sk)=>FONTS[st&&st.font]||FONTS[sk.hf]||FONTS.oswald;
+function loadFont(fo){if(!fo||!fo.g)return;const id="gf_"+fo.g.replace(/\W/g,"");if(document.getElementById(id))return;const l=document.createElement("link");l.id=id;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+fo.g+"&display=swap";document.head.appendChild(l)}
+/* colores finales: tema elegido o los del rubro, y el color propio encima */
+function looks(br){
+  const st=(br&&br.style)||{}, sk=skinOf(br&&br.rubro), t=st.theme&&st.theme!=="auto"&&THEMES[st.theme]?THEMES[st.theme]:null;
+  const acc=/^#[0-9a-f]{6}$/i.test(st.accent||"")?st.accent:(t?t.acc:sk.acc);
+  return {st,sk,t,acc,band:t?t.band:sk.band,light:!t&&!!sk.light,font:fontOf(st,sk)};
+}
+const brandAcc=st=>looks({style:st}).acc;
 function applyBrand(br){
-  const st=(br&&br.style)||{}, t=THEMES[st.theme]||THEMES.clasico, acc=brandAcc(st), r=document.documentElement.style;
-  r.setProperty("--band",t.band);r.setProperty("--red",acc);r.setProperty("--redk",acc);
-  r.setProperty("--stripe2",(!st.theme||st.theme==="clasico")&&!st.accent?"#1d4ed8":acc);
+  const L=looks(br), r=document.documentElement.style, h=document.documentElement;
+  SKV.forEach(k=>r.removeProperty("--"+k));
+  Object.entries(L.sk.v||{}).forEach(([k,v])=>r.setProperty("--"+k,v));
+  if(L.light){r.setProperty("--tink",L.sk.tink);r.setProperty("--tmut",L.sk.tmut)}
+  r.setProperty("--band",L.band);r.setProperty("--red",L.acc);r.setProperty("--redk",L.acc);
+  r.setProperty("--stripe2",L.sk===SKINS.barberia&&!L.t&&!L.st.accent?"#1d4ed8":L.acc);
+  loadFont(L.font);r.setProperty("--hf",L.font.f);
+  h.dataset.up=L.sk.up&&!(L.st.font&&L.st.font!==L.sk.hf)?"1":"";
   const top=document.querySelector(".top");
-  if(br&&okImg(br.bg)){top.style.backgroundImage=`linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.7)),url("${br.bg}")`;top.style.backgroundSize="cover";top.style.backgroundPosition="center"}else top.style.backgroundImage="";
+  if(br&&okImg(br.bg)){top.style.backgroundImage=`linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.7)),url("${br.bg}")`;top.style.backgroundSize="cover";top.style.backgroundPosition="center";r.removeProperty("--tink");r.removeProperty("--tmut")}else top.style.backgroundImage="";
   let lg=document.getElementById("brandLogo");
   if(br&&okImg(br.logo)){if(!lg){lg=document.createElement("img");lg.id="brandLogo";lg.alt="";top.prepend(lg)}lg.src=br.logo}else if(lg)lg.remove();
 }
