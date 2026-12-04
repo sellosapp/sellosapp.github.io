@@ -317,11 +317,11 @@ $("#fFind").addEventListener("submit",async e=>{
 $("#fLogin").addEventListener("submit",async e=>{
   e.preventDefault();const b=clean($("#iBar").value),p=$("#iPin").value.trim();
   if(b.length<3||!p)return toast("Completá el ID y el PIN");
-  try{const d=await post({api:"login",b,pin:p});B=b;PIN=p;prog=d.prog;st.set("barbero_b",B);st.set("barbero_pin_"+B,PIN);$("#iPin").value="";
+  try{const d=await post({api:"login",b,pin:p});B=b;PIN=p;prog=d.prog;st.set("barbero_b",B);st.set("barbero_pin_"+B,PIN);st.set("pin_"+B,PIN);$("#iPin").value="";
     head();show("scan");startCam()}
   catch(err){toast(errOf(err))}
 });
-$("#bOut").addEventListener("click",()=>{st.del("barbero_pin_"+B);PIN=null;scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("#bCam").hidden=false;show("login")});
+$("#bOut").addEventListener("click",()=>{st.del("barbero_pin_"+B);st.del("pin_"+B);PIN=null;scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("#bCam").hidden=false;show("login")});
 
 /* ---------- arranque ---------- */
 (async()=>{

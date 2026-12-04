@@ -494,7 +494,7 @@ function decode(file){
   };
   img.onerror=()=>toast("No pude abrir la foto");img.src=u;
 }
-async function loginWith(p){const r=await run("listClients",B,p);pin=p;isBarber=true;clients=r.clients;prog=r.prog||prog;store.set(PK,p);}
+async function loginWith(p){const r=await run("listClients",B,p);pin=p;isBarber=true;clients=r.clients;prog=r.prog||prog;store.set(PK,p);store.set("barbero_b",B);store.set("barbero_pin_"+B,p);}
 async function adminLoad(p){alist=await run("adminList",p);apin=p;store.set("adminPin",p);show("admin");renderAdmin();}
 const slug=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
 
@@ -531,9 +531,9 @@ $("#bSave").addEventListener("click",async()=>{
 });
 $("#fChPin").addEventListener("submit",async e=>{
   e.preventDefault();const n=$("#iNewPin").value.trim();
-  try{await run("changePin",B,pin,n);pin=n;store.set(PK,n);$("#iNewPin").value="";toast("PIN cambiado")}catch(err){toast(errMsg(err))}
+  try{await run("changePin",B,pin,n);pin=n;store.set(PK,n);store.set("barbero_pin_"+B,n);$("#iNewPin").value="";toast("PIN cambiado")}catch(err){toast(errMsg(err))}
 });
-$("#bLogout").addEventListener("click",()=>{store.del(PK);pin=null;isBarber=false;clients=[];show("entry");toast("Modo dueño cerrado en este celular")});
+$("#bLogout").addEventListener("click",()=>{store.del(PK);store.del("barbero_pin_"+B);pin=null;isBarber=false;clients=[];show("entry");toast("Modo dueño cerrado en este celular")});
 $("#bOwner").addEventListener("click",()=>{show("pin");$("#iPin").focus()});
 $("#fPin").addEventListener("submit",async e=>{
   e.preventDefault();const p=$("#iPin").value.trim();if(!p)return;
