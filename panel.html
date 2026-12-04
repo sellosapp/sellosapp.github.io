@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · Tarjeta de sellos</title>
+<style>html,body{margin:0;height:100%;background:#15171c}iframe{border:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<iframe id="app" title="Panel de la tarjeta de sellos" allow="camera; clipboard-write"></iframe>
+<script>
+{
+const API = "https://script.google.com/macros/s/AKfycbx-ezgzLZevlaT6OQkMPGBOTT8941lRHHLoFZ6WW2_kdL3QUSxPlEZ-ocI_B27Kf6Zl2A/exec";
+const q = new URLSearchParams(location.search), p = new URLSearchParams();
+for (const k of ["b", "k", "admin"]) { const v = q.get(k); if (v) p.set(k, v); }
+document.getElementById("app").src = API + (p.toString() ? "?" + p.toString() : "");
+}
+</script>
+</body>
+</html>
