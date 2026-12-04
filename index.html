@@ -120,7 +120,7 @@ html[data-up="1"] h1,html[data-up="1"] h2,html[data-up="1"] h3{text-transform:up
 .btn,input[type=text],input[type=number],input[type=password],input[type=tel],select{border-radius:var(--brad,10px)}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .fonts .sw{justify-content:center;font-size:19px;font-weight:600;min-height:52px}
-.savewa{margin-top:10px;padding:12px 18px;border-radius:999px;border:0;background:#25d366;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer}
+.waact{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.savewa.alt{background:transparent;color:#128c4a;border:2px solid #25d366}.savewa{text-decoration:none;display:inline-block;padding:12px 18px;border-radius:999px;border:0;background:#25d366;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
@@ -244,15 +244,21 @@ function render(){
   const H=[...(d.history||[])].reverse().slice(0,12);
   const link=location.origin+location.pathname+"?b="+encodeURIComponent(B)+"&k="+C;
   $("#shop").textContent=prog.shop||"Mi negocio";document.title=(prog.shop||"Mi negocio")+" · mi tarjeta";
-  $("#p-client").innerHTML=`<div class="cl"><div style="text-align:center"><div class="qr">${qrIMG(link)}</div><p class="note">Mostrá este QR en cada ${unidad()} para sumar tu sello. Para guardarlo, mantenelo apretado y elegí “Descargar imagen”.</p>${prog.wa?`<button class="savewa" id="bSaveWa">📲 Agendá nuestro WhatsApp</button><p class="note" style="margin-top:6px">Así te llegan nuestras promos.</p>`:""}</div>
+  $("#p-client").innerHTML=`<div class="cl"><div style="text-align:center"><div class="qr">${qrIMG(link)}</div><p class="note">Mostrá este QR en cada ${unidad()} para sumar tu sello. Para guardarlo, mantenelo apretado y elegí “Descargar imagen”.</p>${prog.wa?`<div class="waact"><button class="savewa" id="bSaveWa">📲 Agendá nuestro número</button><a class="savewa alt" href="https://wa.me/${String(prog.wa).replace(/\D/g,"").length===10?"549"+String(prog.wa).replace(/\D/g,""):String(prog.wa).replace(/\D/g,"")}?text=${encodeURIComponent("¡Hola! Me anoté en la tarjeta de sellos de "+(prog.shop||"ustedes")+" 🙌")}" target="_blank" rel="noopener">💬 Escribinos por WhatsApp</a></div><p class="note" style="margin-top:6px">Agendanos para que te lleguen nuestras promos.</p>`:""}</div>
     <div class="card"><div class="who"><h2>${esc(d.name)}</h2><span class="code">${esc(d.code)} · ${cnt}/${max}</span></div><div class="grid">${g}</div><div class="status">${st}</div></div></div>
     ${H.length?`<div class="sec"><h3>Últimos movimientos</h3><ul class="hist">${H.map(x=>`<li><span>${histTxt(x)}</span><span>${esc(fmt(x.t))}</span></li>`).join("")}</ul></div>`:""}
     <a class="barber" href="${esc("barbero.html?b="+encodeURIComponent(B)+"&k="+C)}">¿Sos del local? Abrir para sellar</a>`;
   view("client");
 }
 function saveContact(){
-  const d=String(prog.wa||"").replace(/\D/g,""),num=d.length===10?"549"+d:d,n=String(prog.shop||"Negocio").replace(/[\\;,]/g," ");
-  const v="BEGIN:VCARD\r\nVERSION:3.0\r\nFN:"+n+"\r\nN:"+n+";;;;\r\nORG:"+n+"\r\nTEL;TYPE=CELL:+"+num+"\r\nEND:VCARD";
+  const d=String(prog.wa||"").replace(/\D/g,""),num="+"+(d.length===10?"549"+d:d),n=String(prog.shop||"Negocio").replace(/[\\;,]/g," ");
+  const ua=navigator.userAgent||"";
+  if(/android/i.test(ua)){   // Android: abre "Crear contacto" con el nombre y el número ya cargados
+    location.href="intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;S.name="+encodeURIComponent(n)+";S.company="+encodeURIComponent(n)+";S.phone="+encodeURIComponent(num)+";i.phone_type=2;end";
+    return;
+  }
+  const v="BEGIN:VCARD\r\nVERSION:3.0\r\nFN:"+n+"\r\nN:"+n+";;;;\r\nORG:"+n+"\r\nTEL;TYPE=CELL:"+num+"\r\nEND:VCARD";
+  if(/iphone|ipad|ipod/i.test(ua)){location.href="data:text/vcard;charset=utf-8,"+encodeURIComponent(v);return}   // iPhone: abre la ficha "Crear contacto nuevo"
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:"text/vcard"}));a.download=(B||"negocio")+".vcf";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
 document.addEventListener("click",e=>{if(e.target.closest("#bSaveWa"))saveContact()});
